@@ -99,7 +99,8 @@ nav {
 }
 .content {
   width: 100%;
-  max-width: 1200px;
+  /* Large sur grand écran (calendrier + contenu), avec des marges confortables. */
+  max-width: 1600px;
   margin: 0 auto;
   padding: var(--space-8) var(--space-6);
 }
