@@ -71,6 +71,7 @@ journal-trading/
 │   ├── restore-db.sh             # Restauration de la base depuis un dump sur stdin
 │   ├── lib.sh                    # Chemins et commande compose communs
 │   └── .env.example              # Variables de production
+├── .github/workflows/ci.yml      # CI : format, lint, typage, tests, build, shellcheck
 ├── docs/deploiement.md           # Déploiement de l'app sur serveur, exploitation, restauration
 ├── compose.yml                   # Environnement local (db seule, ou stack complète via profil `app`)
 ├── skills.md                     # Ce fichier
@@ -167,6 +168,7 @@ pnpm typecheck
 pnpm lint
 pnpm test                         # nécessite Postgres (base journal_test, voir README)
 pnpm format
+pnpm format:check                 # contrôle seul, utilisé par la CI
 
 # Base de données
 pnpm db:generate                  # génère une migration après modification du schéma
@@ -202,7 +204,8 @@ aucun secret dans Git (`deploy/.env`).
 | 4   | Serveur MCP (bilan IA)        | À faire            |
 | 5   | Hébergement (plateforme) | 🟡 Prêt à déployer |
 | 5b  | PWA (installable sur mobile)  | À la mise en ligne |
-| 6   | Import xStation, CI/CD        | À faire            |
+| 6   | CI                            | ✅ Terminé         |
+| 6b  | Import xStation, déploiement  | À faire            |
 
 PWA (5b) : manifeste, icônes et service worker (module Nuxt dédié), à faire une fois le domaine en HTTPS
 (condition d'installation sur téléphone). Pas d'app native : même code, aucune publication sur les stores.
