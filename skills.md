@@ -127,6 +127,8 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Pages **privées par défaut** ; une page publique déclare `definePageMeta({ public: true })`.
 - Appels HTTP uniquement via `api` (`app/utils/api.ts`) et messages d'erreur via `apiErrorMessage`.
 - Styles : variables de `assets/css/main.css` (couleurs, espacements) ; pas de couleur en dur.
+- Espacements : grille de 4 px, jetons `--space-*`. Retrait des cartes `--card-padding` (24 px, 16 px sur mobile), 24 px
+  entre les sections, 16 px entre les tuiles. Contrôles `--control` (40 px) et `--control-sm` (32 px).
 - Style verre (ADR-014) : classe `.glass` ou `.card` pour une surface ; `--accent` pour le texte et les contours,
   `--accent-fill` pour les aplats. Thème clair uniquement. Toute nouvelle couleur doit tenir 4,5:1 sur le verre,
   au-dessus de la zone la plus sombre de l'image de fond.

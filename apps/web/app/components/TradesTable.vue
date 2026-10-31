@@ -34,7 +34,7 @@ const { setupsById, emotionsById } = useReferentials()
           @click="$emit('select', trade)"
           @keydown.enter="$emit('select', trade)"
         >
-          <td class="num">{{ toLocalTime(trade.openedAt) }}</td>
+          <td class="time">{{ toLocalTime(trade.openedAt) }}</td>
           <td>
             <strong>{{ trade.instrumentSymbol }}</strong>
           </td>
@@ -68,3 +68,9 @@ const { setupsById, emotionsById } = useReferentials()
     </table>
   </div>
 </template>
+
+<style scoped>
+.time {
+  font-variant-numeric: tabular-nums;
+}
+</style>

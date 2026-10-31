@@ -36,8 +36,14 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+
+  /* Rythme : 4 px de base, mêmes hauteurs de contrôles et mêmes retraits sur tous les écrans. */
+  --control: 40px;
+  --control-sm: 32px;
+  --card-padding: var(--space-6);
 
   --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, monospace;
@@ -66,12 +72,20 @@
 
 html {
   background: var(--bg);
+  /* Barre de défilement toujours présente : ni le contenu ni le fond ne bougent d'un onglet à l'autre.
+     scrollbar-gutter laisserait une bande unie à droite sur les pages courtes. */
+  overflow-y: scroll;
+  scrollbar-color: rgb(20 32 46 / 0.3) transparent;
 }
-/* Calque fixe plutôt que background-attachment, ignoré ou saccadé sur mobile. */
+/* Calque fixe plutôt que background-attachment, ignoré ou saccadé sur mobile. Dimensionné sur la
+   fenêtre entière : avec inset: 0, l'apparition de la barre de défilement recadrerait l'image. */
 body::before {
   content: '';
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100lvh;
   z-index: -1;
   background:
     var(--scrim),
@@ -81,22 +95,6 @@ body::before {
 @media (max-width: 720px) {
   body::before {
     background-image: var(--scrim), url('~/assets/img/fond-courbes-mobile.webp');
-  }
-}
-/* Profondeur : le décor défile moins vite que le contenu, sans JavaScript.
-   Sans prise en charge, le fond reste simplement immobile. */
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    body::before {
-      inset: 0 0 -6% 0;
-      animation: decor-parallaxe linear both;
-      animation-timeline: scroll(root);
-    }
-  }
-}
-@keyframes decor-parallaxe {
-  to {
-    transform: translateY(-5%);
   }
 }
 html,
@@ -135,12 +133,13 @@ a {
   backdrop-filter: var(--glass-blur);
 }
 .card {
-  padding: var(--space-6);
+  padding: var(--card-padding);
 }
 
 .field {
   display: grid;
-  gap: var(--space-1);
+  align-content: start;
+  gap: var(--space-2);
 }
 .field label {
   font-size: 0.85rem;
@@ -148,7 +147,8 @@ a {
 }
 .input {
   width: 100%;
-  padding: 10px var(--space-3);
+  height: var(--control);
+  padding: 0 var(--space-3);
   background: var(--surface-2);
   color: var(--text);
   border: 1px solid var(--border);
@@ -174,7 +174,8 @@ select.input option {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  padding: 10px var(--space-4);
+  height: var(--control);
+  padding: 0 var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   font: inherit;
@@ -211,7 +212,8 @@ select.input option {
 }
 
 .alert-error {
-  padding: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--loss) 50%, transparent);
   background: color-mix(in srgb, var(--loss) 12%, transparent);
@@ -226,6 +228,7 @@ select.input option {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  min-height: var(--control);
   margin-bottom: var(--space-6);
 }
 .page-header h1 {
@@ -240,10 +243,13 @@ select.input option {
 }
 .section-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-4);
+  gap: var(--space-2) var(--space-3);
+  /* Même hauteur avec ou sans bouton : le contenu des cartes démarre toujours au même niveau. */
+  min-height: var(--control-sm);
+  margin: 0 0 var(--space-5);
 }
 .section-title h2 {
   margin: 0;
@@ -268,13 +274,15 @@ select.input option {
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-5) var(--space-4);
 }
 .form-grid .span-all {
   grid-column: 1 / -1;
 }
 textarea.input {
-  min-height: 72px;
+  height: auto;
+  min-height: 88px;
+  padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
 select.input {
@@ -292,17 +300,18 @@ select.input {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  margin-top: var(--space-6);
 }
 .segmented {
   display: inline-flex;
   justify-self: start;
+  height: var(--control);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
 .segmented button {
-  padding: 8px var(--space-4);
+  padding: 0 var(--space-4);
   border: 0;
   background: var(--surface-2);
   color: var(--text-muted);
@@ -316,7 +325,8 @@ select.input {
 
 /* ---- Boutons supplémentaires ------------------------------------------------------------------ */
 .btn-sm {
-  padding: 6px var(--space-3);
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
   font-size: 0.85rem;
 }
 .btn-danger {
@@ -325,6 +335,7 @@ select.input {
   border-color: color-mix(in srgb, var(--loss) 50%, transparent);
 }
 .btn-link {
+  height: auto;
   background: none;
   border: 0;
   padding: 0;
@@ -334,9 +345,10 @@ select.input {
 }
 
 /* ---- Tableaux --------------------------------------------------------------------------------- */
+/* Bord à bord dans la carte : la première colonne s'aligne sur le titre, la dernière sur le bouton. */
 .table-wrap {
   overflow-x: auto;
-  margin: 0 calc(-1 * var(--space-2));
+  margin: 0 calc(-1 * var(--card-padding));
 }
 table.data {
   width: 100%;
@@ -345,10 +357,23 @@ table.data {
 }
 table.data th,
 table.data td {
-  padding: 10px var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-3);
   text-align: left;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
+}
+table.data th:first-child,
+table.data td:first-child {
+  padding-left: var(--card-padding);
+}
+table.data th:last-child,
+table.data td:last-child {
+  padding-right: var(--card-padding);
+}
+table.data tbody:last-child tr:last-child td,
+table.data tfoot tr:last-child th {
+  border-bottom: 0;
 }
 table.data th {
   font-weight: 600;
@@ -412,7 +437,7 @@ dialog.modal::backdrop {
   padding: var(--space-6);
 }
 .modal-body h2 {
-  margin: 0 0 var(--space-4);
+  margin: 0 0 var(--space-6);
   font-size: 1.15rem;
 }
 fieldset.group {
@@ -422,12 +447,21 @@ fieldset.group {
 }
 fieldset.group legend {
   padding: 0;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
   font-weight: 600;
   color: var(--text-muted);
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --card-padding: var(--space-4);
+  }
+  .modal-body {
+    padding: var(--space-4);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

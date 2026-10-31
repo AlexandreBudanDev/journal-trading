@@ -251,7 +251,7 @@ const reviewFields: DayField[] = [
     'aside main';
   grid-template-rows: auto 1fr;
   align-items: start;
-  column-gap: var(--space-8);
+  column-gap: var(--space-6);
 }
 .day-header {
   grid-area: header;
@@ -259,7 +259,8 @@ const reviewFields: DayField[] = [
 .day-aside {
   grid-area: aside;
   position: sticky;
-  top: 96px;
+  /* Barre flottante + son décalage + le même espace qu'entre les cartes. */
+  top: 100px;
 }
 .day-main {
   grid-area: main;

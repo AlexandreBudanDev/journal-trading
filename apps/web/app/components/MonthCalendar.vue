@@ -202,13 +202,13 @@ const monthStats = computed(() => {
 
 <style scoped>
 .calendar {
-  padding: var(--space-4);
+  padding: var(--space-5);
 }
 .cal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 .cal-header h2 {
   margin: 0;
@@ -225,7 +225,7 @@ const monthStats = computed(() => {
   font-size: 0.7rem;
   font-weight: 600;
   color: var(--text-muted);
-  padding-bottom: var(--space-1);
+  padding-bottom: var(--space-2);
 }
 .cell {
   position: relative;
@@ -277,9 +277,9 @@ const monthStats = computed(() => {
 }
 .stats {
   display: grid;
-  gap: var(--space-3);
-  margin: var(--space-4) 0 0;
-  padding-top: var(--space-4);
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+  padding-top: var(--space-5);
   border-top: 1px solid var(--border);
 }
 .stats dt {

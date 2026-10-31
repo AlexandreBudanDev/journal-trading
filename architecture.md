@@ -134,8 +134,7 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Image** : [Pawel Czerwinski sur Unsplash](https://unsplash.com/photos/Slf8QxaFIWw), licence Unsplash (gratuite,
   crédit non obligatoire). Hébergée avec l'app : pas d'appel externe, donc CSP inchangée.
 - **Image fixe plutôt que 3D en direct** : environ 100 Ko en WebP, 13 Ko en cadrage mobile, aucune dépendance.
-- **Profondeur** : parallaxe en CSS (`animation-timeline: scroll()`), sans JavaScript. Fond immobile si le
-  navigateur ne la gère pas ou si l'utilisateur réduit les animations.
+- **Fond fixe** : l'image ne bouge pas au défilement, seul le contenu défile.
 - **Lisibilité** : un voile clair adoucit l'image. Contraste d'au moins 4,5:1 mesuré sur les pixels réels, à
   l'endroit le plus sombre, sous une carte comme directement sur le fond.
 - **Replis** : surfaces opaques si `backdrop-filter` est absent ou si l'utilisateur demande moins de transparence.

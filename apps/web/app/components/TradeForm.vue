@@ -534,10 +534,6 @@ onMounted(() => dialog.value?.showModal())
   font-size: 0.85rem;
   color: var(--text-muted);
 }
-.field {
-  display: grid;
-  gap: var(--space-1);
-}
 .preview {
   display: flex;
   flex-wrap: wrap;
