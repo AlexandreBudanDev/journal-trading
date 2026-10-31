@@ -1,0 +1,29 @@
+{
+  "name": "trading-journal",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @tj/shared build && pnpm -r --parallel dev",
+    "build": "pnpm --filter @tj/shared build && pnpm -r --filter !@tj/shared build",
+    "typecheck": "pnpm --filter @tj/shared build && pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "pnpm --filter @tj/shared build && pnpm -r test",
+    "db:up": "docker compose up -d db",
+    "db:generate": "pnpm --filter @tj/api db:generate",
+    "db:migrate": "pnpm --filter @tj/api db:migrate",
+    "user:create": "pnpm --filter @tj/api user:create"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "prettier": "^3.9.10",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^3.2.7"
+  }
+}

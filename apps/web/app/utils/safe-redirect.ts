@@ -1,0 +1,9 @@
+/**
+ * N'accepte que des chemins internes pour la redirection post-connexion :
+ * empêche un lien piégé `?redirect=https://...` ou `//evil.com` (open redirect).
+ */
+export function safeRedirectPath(value: unknown, fallback = '/'): string {
+  if (typeof value !== 'string') return fallback
+  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback
+  return value
+}

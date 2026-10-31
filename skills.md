@@ -1,0 +1,160 @@
+# skills.md — Contexte projet
+
+> Fichier de référence pour toute personne ou agent IA qui travaille sur ce dépôt.
+> **À lire avant toute modification**, et à mettre à jour dès qu'une convention, une commande ou la structure change.
+> Architecture détaillée et décisions : [`architecture.md`](./architecture.md).
+
+## 1. Le projet
+
+Journal de trading personnel, auto-hébergé. Le trader (courtier XTB, sans API) saisit :
+
+- le **plan** de la journée (contexte, niveaux, scénarios, limites de risque) ;
+- ses **trades** (chiffres + raison, setup, émotion, plan respecté) ;
+- son **bilan** de fin de séance.
+
+L'app calcule les métriques (R, espérance, statistiques par setup). Un **serveur MCP** exposera
+ensuite les données à Claude pour produire un bilan de séance à la demande.
+
+Mono-utilisateur, mais exposé sur Internet : la sécurité est traitée comme pour une app multi-utilisateur
+(chaque table porte un `user_id`, toute requête filtre dessus).
+
+## 2. Stack
+
+| Couche      | Choix                                                      |
+| ----------- | ---------------------------------------------------------- |
+| Langage     | TypeScript strict partout (Node 22+)                       |
+| Monorepo    | pnpm workspaces                                            |
+| Front       | Nuxt 4 (Vue 3), mode SPA, build statique                   |
+| API         | Fastify 5 + `fastify-type-provider-zod` (validation Zod 4) |
+| Base        | PostgreSQL 16 + Drizzle ORM (migrations SQL `drizzle-kit`) |
+| Auth        | Sessions en base, cookie httpOnly, Argon2id                |
+| Tests       | Vitest (unitaires + intégration API sur vraie base)        |
+| Conteneurs  | Docker Compose ; Caddy sert le front et route `/api`       |
+
+Avant d'ajouter une dépendance : vérifier qu'aucune brique existante ne couvre le besoin et le justifier dans `architecture.md`.
+
+## 3. Arborescence
+
+```
+trading-journal/
+├── apps/
+│   ├── api/                      # API Fastify
+│   │   ├── drizzle/              # Migrations SQL générées (versionnées, ne jamais éditer à la main)
+│   │   ├── src/
+│   │   │   ├── app.ts            # Assemblage de l'app (sans écoute réseau, testable)
+│   │   │   ├── server.ts         # Point d'entrée : écoute, arrêt propre, tâches périodiques
+│   │   │   ├── config/env.ts     # Variables d'environnement validées par Zod
+│   │   │   ├── db/               # Client, schéma Drizzle, runner de migrations
+│   │   │   ├── modules/<domaine>/  # Un dossier par domaine métier (voir §4)
+│   │   │   ├── shared/           # Erreurs typées, gestionnaire d'erreurs, garde d'origine
+│   │   │   └── cli/              # Scripts d'administration (création de compte)
+│   │   └── test/                 # Tests d'intégration (app.inject + Postgres réel)
+│   └── web/                      # Front Nuxt 4
+│       ├── app/
+│       │   ├── pages/            # Routes (privées par défaut)
+│       │   ├── layouts/          # default (app connectée), blank (connexion)
+│       │   ├── middleware/       # auth.global.ts : garde de routes
+│       │   ├── composables/      # État partagé (useAuth…)
+│       │   ├── components/
+│       │   ├── utils/            # Client API, helpers (auto-importés)
+│       │   └── assets/css/       # main.css : jetons de design
+│       └── scripts/csp.mjs       # Génère la CSP (empreintes des scripts inline) au build
+├── packages/
+│   └── shared/                   # Code partagé front/API : enums, schémas Zod, calculs métier
+├── infra/caddy/Caddyfile         # Reverse proxy + en-têtes de sécurité
+├── compose.yml                   # Environnement local (db seule, ou stack complète via profil `app`)
+├── skills.md                     # Ce fichier
+└── architecture.md               # Décisions d'architecture et modèle de données
+```
+
+## 4. Conventions
+
+### Code
+
+- **Un module API = 4 fichiers** dans `modules/<domaine>/` :
+  - `*.repository.ts` : requêtes Drizzle uniquement, aucune règle métier ;
+  - `*.service.ts` : règles métier, ignore HTTP, lève des `AppError` ;
+  - `*.routes.ts` : déclaration des routes, schémas Zod d'entrée et de sortie ;
+  - `*.plugin.ts` (optionnel) : décorations et hooks Fastify.
+- **Injection par constructeur** (`new Service(new Repository(db))`) : pas de singleton global, tests simples.
+- **Erreurs** : lever une sous-classe d'`AppError` (`shared/errors.ts`). Le gestionnaire global produit
+  toujours le format `{ error: { code, message, details? } }` (`ApiError` dans `@tj/shared`).
+- **Validation** : toute entrée HTTP passe par un schéma Zod déclaré sur la route. Les schémas réutilisés
+  par le front vivent dans `packages/shared/src/schemas/`.
+- **Calculs métier** (risque, R, espérance) : uniquement dans `packages/shared/src/trading/metrics.ts`,
+  fonctions pures testées. **Jamais stockés en base** (valeurs dérivées).
+- **Imports** : chemins relatifs avec extension `.js` (ESM NodeNext) ; `import type` pour les types (lint).
+- **Commentaires** : expliquer le _pourquoi_, pas le _comment_. Jalons `// 1. …` dans les fichiers longs.
+
+### Nommage
+
+| Élément              | Convention                       | Exemple                       |
+| -------------------- | -------------------------------- | ----------------------------- |
+| Fichiers             | kebab-case + suffixe de rôle     | `auth.service.ts`             |
+| Classes, types       | PascalCase                       | `AuthService`, `TradeMetrics` |
+| Variables, fonctions | camelCase                        | `computeTradeMetrics`         |
+| Constantes de module | SCREAMING_SNAKE_CASE             | `EXIT_REASONS`                |
+| Tables, colonnes SQL | snake_case (auto via `casing`)   | `trading_days.session_date`   |
+| Routes HTTP          | `/api/<ressource>` en kebab-case | `/api/trading-days`           |
+| Composants Vue       | PascalCase                       | `ComingSoon.vue`              |
+| Codes d'erreur API   | SCREAMING_SNAKE_CASE             | `INVALID_CREDENTIALS`         |
+
+Langue : code et identifiants en **anglais**, textes affichés, commentaires et documentation en **français**.
+
+### Base de données
+
+- Toute modification du schéma : éditer `apps/api/src/db/schema/`, puis `pnpm db:generate` et **committer la migration**.
+- Chaque table métier porte `user_id` (cascade à la suppression du compte) ; toute requête filtre dessus.
+- Intégrité garantie **en base** (CHECK, UNIQUE, FK) en plus de la validation Zod.
+- Référentiels (setups, émotions, actifs) : désactiver (`is_active = false`), ne pas supprimer s'ils sont utilisés.
+
+### Front
+
+- Pages **privées par défaut** ; une page publique déclare `definePageMeta({ public: true })`.
+- Appels HTTP uniquement via `api` (`app/utils/api.ts`) et messages d'erreur via `apiErrorMessage`.
+- Styles : variables de `assets/css/main.css` (couleurs, espacements) ; pas de couleur en dur.
+
+### Sécurité (non négociable)
+
+- Aucun secret dans le code ni dans Git : `.env` (ignoré), modèle dans `.env.example`.
+- Pas de route d'inscription : comptes créés via `pnpm user:create`.
+- Ne jamais journaliser cookies, mots de passe ou jetons (redaction configurée dans `app.ts`).
+- Toute nouvelle route privée : `preHandler: app.requireAuth` + filtre `user_id` dans le repository.
+
+## 5. Commandes
+
+```bash
+# Installation
+pnpm install
+cp .env.example .env              # puis adapter les valeurs
+
+# Développement (Postgres en Docker, API + front en local avec rechargement)
+pnpm db:up                        # Postgres sur 127.0.0.1:5432
+pnpm db:migrate                   # applique les migrations
+pnpm user:create                  # crée ton compte (interactif)
+pnpm dev                          # API :3001 + front :3000 (proxy /api)
+
+# Qualité
+pnpm typecheck
+pnpm lint
+pnpm test                         # nécessite Postgres (base journal_test, voir README)
+pnpm format
+
+# Base de données
+pnpm db:generate                  # génère une migration après modification du schéma
+
+# Stack complète comme en prod (Caddy + API + Postgres), sur http://localhost:8080
+docker compose --profile app up --build
+docker compose --profile app exec api node dist/cli/create-user.js
+```
+
+
+## 6. Feuille de route
+
+| #   | Itération              | Statut     |
+| --- | ---------------------- | ---------- |
+| 1   | Fondations             | ✅ Terminé |
+| 2   | MVP journal            | À faire    |
+| 3   | Tableau de bord        | À faire    |
+| 4   | Serveur MCP (bilan IA) | À faire    |
+| 6   | Import xStation, CI/CD | À faire    |

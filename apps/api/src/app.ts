@@ -1,0 +1,69 @@
+import Fastify, { type FastifyInstance } from 'fastify'
+import cookie from '@fastify/cookie'
+import helmet from '@fastify/helmet'
+import rateLimit from '@fastify/rate-limit'
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod'
+import type { Env } from './config/env.js'
+import type { Database } from './db/client.js'
+import { AuthRepository } from './modules/auth/auth.repository.js'
+import { authPlugin } from './modules/auth/auth.plugin.js'
+import { authRoutes } from './modules/auth/auth.routes.js'
+import { AuthService } from './modules/auth/auth.service.js'
+import { healthRoutes } from './modules/health/health.routes.js'
+import { registerErrorHandler } from './shared/error-handler.js'
+import { registerOriginGuard } from './shared/origin-guard.js'
+
+export interface AppDependencies {
+  env: Env
+  db: Database
+}
+
+/**
+ * Assemble l'application sans l'écouter sur un port : les tests l'utilisent via `app.inject()`.
+ * L'ordre compte : sécurité (helmet, rate limit, origine) → cookies/session → routes.
+ */
+export async function buildApp({ env, db }: AppDependencies): Promise<FastifyInstance> {
+  // 1. Instance et validation Zod
+  const app = Fastify({
+    logger:
+      env.NODE_ENV === 'test'
+        ? false
+        : {
+            level: env.LOG_LEVEL,
+            // Jamais de cookie ni de mot de passe dans les logs.
+            redact: ['req.headers.cookie', 'req.body.password', 'res.headers["set-cookie"]'],
+          },
+    trustProxy: env.TRUST_PROXY,
+  }).withTypeProvider<ZodTypeProvider>()
+  app.setValidatorCompiler(validatorCompiler)
+  app.setSerializerCompiler(serializerCompiler)
+
+  // 2. Sécurité transverse
+  // CSP désactivée : l'API ne sert que du JSON ; le front a sa propre politique (Caddy).
+  await app.register(helmet, { contentSecurityPolicy: false })
+  await app.register(rateLimit, { max: 300, timeWindow: '1 minute' })
+  registerOriginGuard(app, env.APP_ORIGIN)
+  registerErrorHandler(app)
+
+  // 3. Session
+  await app.register(cookie)
+  const authService = new AuthService(new AuthRepository(db), {
+    sessionTtlDays: env.SESSION_TTL_DAYS,
+  })
+  await app.register(authPlugin, { authService, cookieSecure: env.COOKIE_SECURE })
+
+  // 4. Routes métier
+  await app.register(
+    async (api) => {
+      await api.register(healthRoutes(db))
+      await api.register(authRoutes, { prefix: '/auth' })
+    },
+    { prefix: '/api' },
+  )
+
+  return app
+}

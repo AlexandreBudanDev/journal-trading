@@ -1,0 +1,119 @@
+<script setup lang="ts">
+const { user, logout } = useAuth()
+
+const navigation = [
+  { to: '/', label: 'Aujourd’hui' },
+  { to: '/journal', label: 'Journal' },
+  { to: '/stats', label: 'Statistiques' },
+  { to: '/settings', label: 'Réglages' },
+] as const
+</script>
+
+<template>
+  <div class="shell">
+    <header class="topbar">
+      <NuxtLink to="/" class="brand">Journal<span>.</span></NuxtLink>
+      <nav aria-label="Navigation principale">
+        <NuxtLink v-for="item in navigation" :key="item.to" :to="item.to" class="nav-link">
+          {{ item.label }}
+        </NuxtLink>
+      </nav>
+      <div class="account">
+        <span class="email">{{ user?.email }}</span>
+        <button type="button" class="btn btn-ghost" @click="logout">Déconnexion</button>
+      </div>
+    </header>
+    <main class="content">
+      <slot />
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  /* minmax(0, 1fr) : empêche la nav défilante d'élargir la page sur mobile. */
+  grid-template-columns: minmax(0, 1fr);
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.brand {
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--text);
+  text-decoration: none;
+}
+.brand span {
+  color: var(--accent);
+}
+nav {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-x: auto;
+}
+.nav-link {
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav-link:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.nav-link.router-link-exact-active {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.account {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.email {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.content {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+  nav {
+    order: 3;
+    width: 100%;
+  }
+  .email {
+    display: none;
+  }
+  .account .btn {
+    padding: 6px var(--space-3);
+    font-size: 0.85rem;
+  }
+  .content {
+    padding: var(--space-6) var(--space-4);
+  }
+}
+</style>

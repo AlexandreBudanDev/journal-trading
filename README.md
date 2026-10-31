@@ -1,0 +1,38 @@
+# Journal de trading
+
+Journal de trading personnel, auto-hébergé : plan de séance, trades, bilan et statistiques en R.
+Nuxt 4 · Fastify 5 · PostgreSQL 16 · Drizzle · Docker · Caddy.
+
+- Contexte, conventions et commandes : [`skills.md`](./skills.md)
+- Architecture et décisions : [`architecture.md`](./architecture.md)
+
+## Démarrage rapide
+
+Prérequis : Node 22+, pnpm (`corepack enable`), Docker Desktop.
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm db:up            # Postgres en Docker
+pnpm db:migrate
+pnpm user:create      # ton compte (mot de passe de 12 caractères minimum)
+pnpm dev              # http://localhost:3000
+```
+
+## Tests
+
+Les tests d'intégration de l'API tournent sur une vraie base `journal_test` (créée une fois) :
+
+```bash
+docker compose exec db psql -U journal -d journal -c "CREATE DATABASE journal_test"
+TEST_DATABASE_URL=postgres://journal:<mot de passe>@localhost:5432/journal_test pnpm test
+```
+
+Par défaut, l'URL de test est `postgres://journal:journal@localhost:5432/journal_test`.
+
+## Stack complète en local
+
+```bash
+docker compose --profile app up --build                                 # http://localhost:8080
+docker compose --profile app exec api node dist/cli/create-user.js      # créer le compte
+```
