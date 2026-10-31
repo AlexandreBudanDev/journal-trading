@@ -127,6 +127,9 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Pages **privées par défaut** ; une page publique déclare `definePageMeta({ public: true })`.
 - Appels HTTP uniquement via `api` (`app/utils/api.ts`) et messages d'erreur via `apiErrorMessage`.
 - Styles : variables de `assets/css/main.css` (couleurs, espacements) ; pas de couleur en dur.
+- Style verre (ADR-014) : classe `.glass` ou `.card` pour une surface ; `--accent` pour le texte et les contours,
+  `--accent-fill` pour les aplats. Thème clair uniquement. Toute nouvelle couleur doit tenir 4,5:1 sur le verre,
+  au-dessus de la zone la plus sombre de l'image de fond.
 
 ### Sécurité (non négociable)
 
