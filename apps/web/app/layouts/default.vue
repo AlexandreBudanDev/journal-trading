@@ -50,9 +50,9 @@ const navigation = computed(() => [
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  /* Barre flottante, au-dessus du contenu qui défile. */
-  margin: var(--space-3) var(--space-4) 0;
-  padding: var(--space-2) var(--space-4);
+  /* Barre flottante sur toute la largeur de la fenêtre, avec la même marge que la page. */
+  margin: var(--space-3) var(--space-6) 0;
+  padding: var(--space-3) var(--space-5);
   position: sticky;
   top: var(--space-3);
   z-index: 10;
@@ -73,7 +73,10 @@ nav {
   overflow-x: auto;
 }
 .nav-link {
-  padding: 6px var(--space-3);
+  display: flex;
+  align-items: center;
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   text-decoration: none;
@@ -102,14 +105,14 @@ nav {
   /* Large sur grand écran (calendrier + contenu), avec des marges confortables. */
   max-width: 1600px;
   margin: 0 auto;
-  padding: var(--space-8) var(--space-6);
+  padding: var(--space-6);
 }
 
 @media (max-width: 720px) {
   .topbar {
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin: var(--space-2) var(--space-2) 0;
+    margin: var(--space-2) var(--space-4) 0;
     padding: var(--space-2) var(--space-3);
     top: var(--space-2);
   }
@@ -120,18 +123,19 @@ nav {
   }
   /* Les quatre liens tiennent sur 390 px, sans défilement caché. */
   .nav-link {
-    padding: 6px var(--space-2);
+    padding: 0 var(--space-2);
     font-size: 0.85rem;
   }
   .email {
     display: none;
   }
   .account .btn {
-    padding: 6px var(--space-3);
+    height: var(--control-sm);
+    padding: 0 var(--space-3);
     font-size: 0.85rem;
   }
   .content {
-    padding: var(--space-6) var(--space-4);
+    padding: var(--space-4);
   }
 }
 </style>

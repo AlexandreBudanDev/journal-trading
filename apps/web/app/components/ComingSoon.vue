@@ -24,7 +24,7 @@ h1 {
   margin: 0;
 }
 .tag {
-  margin-top: var(--space-3) !important;
+  margin-top: var(--space-2) !important;
   font-size: 0.8rem;
   color: var(--accent);
 }

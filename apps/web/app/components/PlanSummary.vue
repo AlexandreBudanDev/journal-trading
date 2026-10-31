@@ -42,7 +42,7 @@ const highlight = computed(() => {
 <style scoped>
 .plan-summary {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 .highlight {
   margin: 0;
@@ -53,7 +53,7 @@ const highlight = computed(() => {
 .values {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .values:empty {
   display: none;

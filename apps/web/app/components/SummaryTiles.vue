@@ -40,12 +40,13 @@ defineProps<{ summary: DaySummary }>()
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 .tile {
   display: grid;
-  gap: 2px;
-  padding: var(--space-4);
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-5);
 }
 .label {
   font-size: 0.8rem;

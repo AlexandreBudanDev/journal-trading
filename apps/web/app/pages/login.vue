@@ -77,7 +77,8 @@ async function onSubmit(): Promise<void> {
   width: 100%;
   max-width: 380px;
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
+  padding: var(--space-8);
 }
 h1 {
   margin: 0;

@@ -198,20 +198,18 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   align-items: end;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-.field {
-  display: grid;
-  gap: var(--space-1);
+  gap: var(--space-4);
+  margin-top: var(--space-6);
 }
 .input-inline {
   width: 120px;
-  padding: 6px var(--space-2);
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
   text-align: right;
 }
 .select-inline {
   width: 88px;
-  padding: 6px var(--space-2);
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
 }
 </style>

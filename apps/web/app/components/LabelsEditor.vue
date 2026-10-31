@@ -102,7 +102,7 @@ function toggle(item: LabelItem): void {
 <style scoped>
 .labels {
   list-style: none;
-  margin: 0 0 var(--space-4);
+  margin: 0 0 var(--space-6);
   padding: 0;
   display: grid;
   gap: var(--space-2);
@@ -110,6 +110,7 @@ function toggle(item: LabelItem): void {
 .labels li,
 .add {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
 }
 .labels .input,
