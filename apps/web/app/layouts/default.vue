@@ -13,7 +13,7 @@ const navigation = computed(() => [
 
 <template>
   <div class="shell">
-    <header class="topbar">
+    <header class="topbar glass">
       <NuxtLink to="/" class="brand">Journal<span>.</span></NuxtLink>
       <nav aria-label="Navigation principale">
         <NuxtLink
@@ -50,11 +50,11 @@ const navigation = computed(() => [
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  padding: var(--space-3) var(--space-6);
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  /* Barre flottante, au-dessus du contenu qui défile. */
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-2) var(--space-4);
   position: sticky;
-  top: 0;
+  top: var(--space-3);
   z-index: 10;
 }
 .brand {
@@ -84,8 +84,8 @@ nav {
   color: var(--text);
 }
 .nav-link.active {
-  background: var(--surface-2);
-  color: var(--text);
+  background: var(--accent-fill);
+  color: var(--accent-contrast);
 }
 .account {
   margin-left: auto;
@@ -108,12 +108,20 @@ nav {
 @media (max-width: 720px) {
   .topbar {
     flex-wrap: wrap;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
+    gap: var(--space-2);
+    margin: var(--space-2) var(--space-2) 0;
+    padding: var(--space-2) var(--space-3);
+    top: var(--space-2);
   }
   nav {
     order: 3;
     width: 100%;
+    justify-content: space-between;
+  }
+  /* Les quatre liens tiennent sur 390 px, sans défilement caché. */
+  .nav-link {
+    padding: 6px var(--space-2);
+    font-size: 0.85rem;
   }
   .email {
     display: none;

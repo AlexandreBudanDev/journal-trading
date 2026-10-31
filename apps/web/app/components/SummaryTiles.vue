@@ -6,7 +6,7 @@ defineProps<{ summary: DaySummary }>()
 
 <template>
   <div class="tiles" aria-label="Résumé de la séance">
-    <div class="tile">
+    <div class="tile glass">
       <span class="label">Résultat</span>
       <span class="value num" :class="resultClass(summary.totalR)">{{
         formatR(summary.totalR)
@@ -15,17 +15,17 @@ defineProps<{ summary: DaySummary }>()
         formatMoney(summary.totalPnl)
       }}</span>
     </div>
-    <div class="tile">
+    <div class="tile glass">
       <span class="label">Trades</span>
       <span class="value num">{{ summary.tradeCount }}</span>
       <span class="sub">{{ summary.openCount }} ouvert(s)</span>
     </div>
-    <div class="tile">
+    <div class="tile glass">
       <span class="label">Réussite</span>
       <span class="value num">{{ formatPercent(summary.winRate) }}</span>
       <span class="sub">sur {{ summary.closedCount }} clôturé(s)</span>
     </div>
-    <div class="tile">
+    <div class="tile glass">
       <span class="label">Plan respecté</span>
       <span class="value num">{{ formatPercent(summary.followedPlanRate) }}</span>
       <span class="sub">
@@ -46,9 +46,6 @@ defineProps<{ summary: DaySummary }>()
   display: grid;
   gap: 2px;
   padding: var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 .label {
   font-size: 0.8rem;

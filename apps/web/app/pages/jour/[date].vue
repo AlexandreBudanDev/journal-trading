@@ -259,7 +259,7 @@ const reviewFields: DayField[] = [
 .day-aside {
   grid-area: aside;
   position: sticky;
-  top: 88px;
+  top: 96px;
 }
 .day-main {
   grid-area: main;

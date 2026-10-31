@@ -126,6 +126,20 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
 
+### ADR-014 — Interface en verre clair sur un fond de courbes 3D
+
+- **Décision** : surfaces translucides floutées (`backdrop-filter`) au-dessus d'une image fixe de courbes 3D bleu
+  glacier. Thème clair uniquement, accent bleu profond. Une ambiance calme : un fond sombre et saturé tendait la
+  lecture, alors que l'outil sert à prendre du recul sur ses trades.
+- **Image** : [Pawel Czerwinski sur Unsplash](https://unsplash.com/photos/Slf8QxaFIWw), licence Unsplash (gratuite,
+  crédit non obligatoire). Hébergée avec l'app : pas d'appel externe, donc CSP inchangée.
+- **Image fixe plutôt que 3D en direct** : environ 100 Ko en WebP, 13 Ko en cadrage mobile, aucune dépendance.
+- **Profondeur** : parallaxe en CSS (`animation-timeline: scroll()`), sans JavaScript. Fond immobile si le
+  navigateur ne la gère pas ou si l'utilisateur réduit les animations.
+- **Lisibilité** : un voile clair adoucit l'image. Contraste d'au moins 4,5:1 mesuré sur les pixels réels, à
+  l'endroit le plus sombre, sous une carte comme directement sur le fond.
+- **Replis** : surfaces opaques si `backdrop-filter` est absent ou si l'utilisateur demande moins de transparence.
+
 ### ADR-013 — Actifs multi-devises, restitution en euros
 
 - **Contexte** : une valeur du point saisie en euros est fausse dès que le taux bouge, et XTB donne la taille

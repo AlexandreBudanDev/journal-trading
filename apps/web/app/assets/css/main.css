@@ -1,19 +1,37 @@
-/* Jetons de design : toute couleur ou espacement passe par ces variables. */
+/*
+ * Jetons de design : toute couleur ou espacement passe par ces variables.
+ * Style verre clair sur un fond de courbes 3D bleu glacier : une ambiance calme devant ses chiffres.
+ */
 :root {
-  --bg: #0d1117;
-  --surface: #151b23;
-  --surface-2: #1c2430;
-  --border: #2a3441;
-  --text: #e6edf3;
-  --text-muted: #8b98a8;
-  --accent: #4f8cff;
-  --accent-contrast: #ffffff;
-  --gain: #2fbf71;
-  --loss: #ef5350;
-  --warn: #e0a83a;
+  color-scheme: light;
 
-  --radius: 10px;
-  --radius-sm: 6px;
+  --bg: #cfdde6;
+  /* Voile clair : le texte posé directement sur l'image, comme les titres de page, doit rester lisible. */
+  --scrim: linear-gradient(rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.24));
+
+  --surface: rgb(255 255 255 / 0.62);
+  --surface-2: rgb(255 255 255 / 0.55);
+  --surface-strong: rgb(255 255 255 / 0.92);
+  --surface-solid: #ffffff;
+  --border: rgb(30 60 90 / 0.16);
+  --glass-highlight: rgb(255 255 255 / 0.75);
+  --glass-shadow: 0 10px 28px rgb(40 70 100 / 0.14);
+  --glass-blur: blur(20px) saturate(135%);
+  --backdrop: rgb(30 55 80 / 0.28);
+
+  --text: #14202e;
+  --text-muted: #2e3d4d;
+  /* --accent pour le texte et les contours, --accent-fill pour les aplats sous --accent-contrast. */
+  --accent: #17457f;
+  --accent-fill: linear-gradient(120deg, #2a6fb5, #17457f);
+  --accent-glow: rgb(23 69 127 / 0.24);
+  --accent-contrast: #ffffff;
+  --gain: #0a6339;
+  --loss: #a81c2c;
+  --warn: #744a00;
+
+  --radius: 18px;
+  --radius-sm: 10px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -25,17 +43,18 @@
   --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, monospace;
 }
 
-@media (prefers-color-scheme: light) {
+/* Repli opaque : sans flou, ou à la demande de l'utilisateur, le verre gênerait la lecture. */
+@supports not (backdrop-filter: blur(1px)) {
   :root {
-    --bg: #f6f8fa;
-    --surface: #ffffff;
-    --surface-2: #f0f3f6;
-    --border: #d8dee4;
-    --text: #1f2328;
-    --text-muted: #59636e;
-    --accent: #2f6fde;
-    --gain: #1a7f4b;
-    --loss: #c62828;
+    --surface: var(--surface-solid);
+    --surface-strong: var(--surface-solid);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --surface: var(--surface-solid);
+    --surface-strong: var(--surface-solid);
+    --glass-blur: none;
   }
 }
 
@@ -45,10 +64,44 @@
   box-sizing: border-box;
 }
 
+html {
+  background: var(--bg);
+}
+/* Calque fixe plutôt que background-attachment, ignoré ou saccadé sur mobile. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    var(--scrim),
+    url('~/assets/img/fond-courbes.webp') center / cover no-repeat var(--bg);
+}
+/* Cadrage dédié : en portrait, l'image large ne montrerait que le centre de la baie. */
+@media (max-width: 720px) {
+  body::before {
+    background-image: var(--scrim), url('~/assets/img/fond-courbes-mobile.webp');
+  }
+}
+/* Profondeur : le décor défile moins vite que le contenu, sans JavaScript.
+   Sans prise en charge, le fond reste simplement immobile. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    body::before {
+      inset: 0 0 -6% 0;
+      animation: decor-parallaxe linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes decor-parallaxe {
+  to {
+    transform: translateY(-5%);
+  }
+}
 html,
 body {
   margin: 0;
-  background: var(--bg);
   color: var(--text);
   font-family: var(--font);
   font-size: 15px;
@@ -71,10 +124,17 @@ a {
   color: var(--accent);
 }
 
+.glass,
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: var(--glass-blur);
+}
+.card {
   padding: var(--space-6);
 }
 
@@ -95,9 +155,18 @@ a {
   border-radius: var(--radius-sm);
   font: inherit;
 }
+.input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+}
 .input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+/* La liste déroulante native ne connaît pas le verre : fond opaque, sinon texte illisible. */
+select.input option {
+  background: var(--surface-solid);
+  color: var(--text);
 }
 
 .btn {
@@ -111,18 +180,33 @@ a {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    filter 0.15s,
+    transform 0.15s,
+    background-color 0.15s;
+}
+.btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-contrast);
+  box-shadow: 0 6px 18px var(--accent-glow);
 }
 .btn-ghost {
-  background: transparent;
-  color: var(--text-muted);
+  background: var(--surface-2);
+  color: var(--text);
   border-color: var(--border);
 }
 
@@ -226,7 +310,7 @@ select.input {
   cursor: pointer;
 }
 .segmented button[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-contrast);
 }
 
@@ -314,11 +398,15 @@ dialog.modal {
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  /* Plus dense qu'une carte : un long formulaire se lit devant la page, pas seulement le fond. */
+  background: var(--surface-strong);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
   color: var(--text);
 }
 dialog.modal::backdrop {
-  background: rgb(0 0 0 / 0.55);
+  background: var(--backdrop);
+  backdrop-filter: blur(6px);
 }
 .modal-body {
   padding: var(--space-6);
@@ -340,4 +428,13 @@ fieldset.group legend {
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
 }

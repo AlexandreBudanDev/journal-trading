@@ -258,7 +258,7 @@ const monthStats = computed(() => {
   border-color: var(--accent);
 }
 .cell.selected {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-contrast);
 }
 .cell.selected .r {
