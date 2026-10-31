@@ -201,4 +201,8 @@ aucun secret dans Git (`deploy/.env`).
 | 3   | Tableau de bord               | À faire            |
 | 4   | Serveur MCP (bilan IA)        | À faire            |
 | 5   | Hébergement (plateforme) | 🟡 Prêt à déployer |
+| 5b  | PWA (installable sur mobile)  | À la mise en ligne |
 | 6   | Import xStation, CI/CD        | À faire            |
+
+PWA (5b) : manifeste, icônes et service worker (module Nuxt dédié), à faire une fois le domaine en HTTPS
+(condition d'installation sur téléphone). Pas d'app native : même code, aucune publication sur les stores.
