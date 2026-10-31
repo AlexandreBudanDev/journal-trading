@@ -30,7 +30,7 @@ log "Site ${JOURNAL_DOMAIN}"
 cat > "${SITES_DIR}/${APP_NAME}.caddy" <<SITE
 # Généré par ${DEPLOY_DIR}/register.sh — ne pas modifier à la main.
 ${JOURNAL_DOMAIN} {
-	import security_headers
+	import site_defaults
 	encode zstd gzip
 	# Le conteneur web ajoute sa CSP et route /api vers l'API.
 	reverse_proxy ${APP_NAME}-web:80

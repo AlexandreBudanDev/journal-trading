@@ -11,6 +11,10 @@ services:
       context: ..
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
+    # Moindre privilège : Caddy n'a besoin que d'écouter sur le port 80.
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 128m
     environment:
       SITE_ADDRESS: ':80'
     depends_on:
@@ -27,6 +31,13 @@ services:
       context: ..
       dockerfile: apps/api/Dockerfile
     restart: unless-stopped
+    # Processus non root, aucune capacité, système de fichiers en lecture seule :
+    # une faille dans l'API ne permet ni d'écrire sur le disque ni d'élever ses privilèges.
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    cpus: 1.5
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
@@ -45,6 +56,9 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    # Postgres a besoin de quelques capacités au démarrage (changement d'utilisateur) : pas de cap_drop,
+    # mais aucun port publié, réseau interne uniquement, mémoire bornée.
+    mem_limit: 1g
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
