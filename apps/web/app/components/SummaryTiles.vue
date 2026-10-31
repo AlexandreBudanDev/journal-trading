@@ -49,18 +49,20 @@ defineProps<{ summary: DaySummary }>()
   padding: var(--space-5);
 }
 .label {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--text-muted);
 }
 .value {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 .sub {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
+  font-weight: 550;
   color: var(--text-muted);
 }
 </style>

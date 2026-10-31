@@ -13,6 +13,8 @@ export interface DayField {
   span?: boolean
   placeholder?: string
   hint?: string
+  /** Rangé dans le panneau latéral du formulaire. */
+  side?: boolean
 }
 
 const props = defineProps<{
@@ -20,6 +22,8 @@ const props = defineProps<{
   view: DayView
   fields: DayField[]
   submitLabel: string
+  /** Titre du panneau latéral ; sans titre, tous les champs restent dans la colonne principale. */
+  sideTitle?: string
 }>()
 const emit = defineEmits<{ saved: [view: DayView] }>()
 
@@ -40,6 +44,9 @@ function load(): void {
   }
 }
 watch(() => props.view, load, { immediate: true })
+
+const mainFields = computed(() => props.fields.filter((field) => !field.side))
+const sideFields = computed(() => props.fields.filter((field) => field.side))
 
 const pending = ref(false)
 const errorMessage = ref<string | null>(null)
@@ -76,70 +83,142 @@ async function onSubmit(): Promise<void> {
 <template>
   <form novalidate @submit.prevent="onSubmit">
     <p v-if="errorMessage" class="alert-error" role="alert">{{ errorMessage }}</p>
-    <div class="form-grid">
-      <FormField
-        v-for="field in fields"
-        :key="field.key"
-        v-slot="{ id, invalid }"
-        :label="field.label"
-        :hint="field.hint"
-        :error="errors[field.key]"
-        :span="field.span"
-      >
-        <textarea
-          v-if="field.type === 'textarea'"
-          :id="id"
-          v-model="values[field.key]"
-          class="input"
-          :placeholder="field.placeholder"
-          :aria-invalid="invalid"
-        />
-        <input
-          v-else-if="field.type === 'number'"
-          :id="id"
-          v-model.number="values[field.key]"
-          class="input num"
-          type="number"
-          min="0"
-          step="any"
-          inputmode="decimal"
-          :placeholder="field.placeholder"
-          :aria-invalid="invalid"
-        />
-        <div
-          v-else-if="field.type === 'energy'"
-          :id="id"
-          class="segmented"
-          role="group"
-          :aria-label="field.label"
+    <div class="day-form" :class="{ 'has-side': sideFields.length }">
+      <template v-for="(group, side) in [mainFields, sideFields]" :key="side">
+        <component
+          :is="side ? 'aside' : 'div'"
+          v-if="group.length"
+          :class="side ? 'side-panel' : 'main-panel'"
         >
-          <button
-            v-for="level in 5"
-            :key="level"
-            type="button"
-            :aria-pressed="values[field.key] === level"
-            @click="values[field.key] = values[field.key] === level ? '' : level"
-          >
-            {{ level }}
-          </button>
-        </div>
-        <input
-          v-else
-          :id="id"
-          v-model="values[field.key]"
-          class="input"
-          :placeholder="field.placeholder"
-          :aria-invalid="invalid"
-        />
-      </FormField>
+          <h3 v-if="side && sideTitle" class="side-title">{{ sideTitle }}</h3>
+          <div class="form-grid">
+            <FormField
+              v-for="field in group"
+              :key="field.key"
+              v-slot="{ id, invalid }"
+              :label="field.label"
+              :hint="field.hint"
+              :error="errors[field.key]"
+              :span="field.span"
+            >
+              <textarea
+                v-if="field.type === 'textarea'"
+                :id="id"
+                v-model="values[field.key]"
+                class="input"
+                :placeholder="field.placeholder"
+                :aria-invalid="invalid"
+              />
+              <input
+                v-else-if="field.type === 'number'"
+                :id="id"
+                v-model.number="values[field.key]"
+                class="input num"
+                type="number"
+                min="0"
+                step="any"
+                inputmode="decimal"
+                :placeholder="field.placeholder"
+                :aria-invalid="invalid"
+              />
+              <div
+                v-else-if="field.type === 'energy'"
+                :id="id"
+                class="segmented"
+                role="group"
+                :aria-label="field.label"
+              >
+                <button
+                  v-for="level in 5"
+                  :key="level"
+                  type="button"
+                  :aria-pressed="values[field.key] === level"
+                  @click="values[field.key] = values[field.key] === level ? '' : level"
+                >
+                  {{ level }}
+                </button>
+              </div>
+              <input
+                v-else
+                :id="id"
+                v-model="values[field.key]"
+                class="input"
+                :placeholder="field.placeholder"
+                :aria-invalid="invalid"
+              />
+            </FormField>
+          </div>
+        </component>
+      </template>
     </div>
-    <div class="form-actions">
-      <button class="btn btn-primary" type="submit" :disabled="pending">
-        {{ pending ? 'Enregistrement…' : submitLabel }}
-      </button>
+    <div class="form-actions day-actions">
       <span v-if="savedAt && !pending" class="hint" role="status"
         >Enregistré à {{ toLocalTime(savedAt.toISOString()) }}</span
       >
+      <button class="btn btn-primary" type="submit" :disabled="pending">
+        {{ pending ? 'Enregistrement…' : submitLabel }}
+      </button>
     </div>
   </form>
 </template>
+
+<style scoped>
+/* Colonne d'analyse à gauche, cadre chiffré à droite : le regard va du marché aux limites. */
+.day-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.day-form.has-side {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  align-items: stretch;
+}
+/* Deux champs d'analyse côte à côte ; le dernier s'étire pour finir au niveau du panneau latéral. */
+.has-side .main-panel .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr;
+  height: 100%;
+}
+.has-side .main-panel :deep(.field:last-child) {
+  grid-template-rows: auto 1fr;
+}
+.has-side .main-panel :deep(.field:last-child textarea) {
+  height: 100%;
+}
+.side-panel {
+  padding: var(--space-5);
+  background: var(--surface-2);
+  border: 1px solid var(--glass-rim);
+  border-radius: 16px;
+  box-shadow: var(--drop-edge);
+}
+.side-panel .form-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.side-title {
+  margin: 0 0 var(--space-4);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.side-panel .segmented {
+  display: flex;
+  justify-self: stretch;
+}
+.side-panel .segmented button {
+  flex: 1;
+  padding: 0;
+}
+.day-actions {
+  justify-content: flex-end;
+}
+@media (max-width: 900px) {
+  .day-form.has-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .has-side .main-panel .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+}
+</style>

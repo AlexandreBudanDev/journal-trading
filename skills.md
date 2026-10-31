@@ -127,16 +127,18 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Pages **privées par défaut** ; une page publique déclare `definePageMeta({ public: true })`.
 - Appels HTTP uniquement via `api` (`app/utils/api.ts`) et messages d'erreur via `apiErrorMessage`.
 - Styles : variables de `assets/css/main.css` (couleurs, espacements) ; pas de couleur en dur.
+- Texte : 15 px en courant, 13 px au minimum, tailles en `rem`.
 - Espacements : grille de 4 px, jetons `--space-*`. Retrait des cartes `--card-padding` (24 px, 16 px sur mobile), 24 px
-  entre les sections, 16 px entre les tuiles. Contrôles `--control` (40 px) et `--control-sm` (32 px).
-- Style verre (ADR-014) : classe `.glass` ou `.card` pour une surface ; `--accent` pour le texte et les contours,
-  `--accent-fill` pour les aplats. Thème clair uniquement. Toute nouvelle couleur doit tenir 4,5:1 sur le verre,
-  au-dessus de la zone la plus sombre de l'image de fond.
+  entre les sections, 16 px entre les tuiles. Contrôles `--control` (44 px) et `--control-sm` (34 px).
+- Style verre brun (ADR-014, ADR-015), police Plus Jakarta Sans : classe `.glass` ou `.card` pour une surface (fond déjà flouté là où l'on survole ; `.glass-live` garde le vrai flou, pour une surface sous laquelle le contenu défile) ; `--accent` pour le texte et les contours,
+  `--accent-fill` pour les aplats. Thème sombre, palette dans `main.css` (ADR-015) : verre brun, champs ardoise, action sable, texte crème. Toute nouvelle couleur doit tenir 4,5:1 sur le verre,
+  au-dessus de la zone la plus claire du verre.
 
 ### Sécurité (non négociable)
 
 - Aucun secret dans le code ni dans Git : `.env` (ignoré), modèle dans `.env.example`.
 - Pas de route d'inscription : comptes créés via `pnpm user:create`.
+- Réponses de l'API en `Cache-Control: no-store`, et client `api` hors cache HTTP : données privées, et un cache verrouillé fait attendre 20 s.
 - Ne jamais journaliser cookies, mots de passe ou jetons (redaction configurée dans `app.ts`).
 - Toute nouvelle route privée : `onRequest: app.requireAuth` (avant la validation, sinon un anonyme reçoit
   des erreurs 400 détaillées) + filtre `user_id` dans le repository.

@@ -62,6 +62,11 @@ export async function buildApp({
   // CSP désactivée : l'API ne sert que du JSON ; le front a sa propre politique (Caddy).
   await app.register(helmet, { contentSecurityPolicy: false })
   await app.register(rateLimit, { max: 300, timeWindow: '1 minute' })
+  // Données privées : jamais en cache. Le cache du navigateur faisait aussi attendre 20 s une requête
+  // quand une précédente vers la même adresse restait inachevée (verrou de cache de Chromium).
+  app.addHook('onRequest', async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+  })
   registerOriginGuard(app, env.APP_ORIGIN)
   registerErrorHandler(app)
 

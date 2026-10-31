@@ -11,7 +11,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-10-01',
   ssr: false,
   devtools: { enabled: true },
-  css: ['~/assets/css/main.css'],
+  css: ['@fontsource-variable/plus-jakarta-sans/index.css', '~/assets/css/main.css'],
   typescript: { strict: true, typeCheck: false },
   app: {
     head: {
@@ -20,7 +20,7 @@ export default defineNuxtConfig({
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'robots', content: 'noindex, nofollow' },
-        { name: 'color-scheme', content: 'light' },
+        { name: 'color-scheme', content: 'dark' },
       ],
     },
   },

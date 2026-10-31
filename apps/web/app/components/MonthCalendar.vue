@@ -21,14 +21,15 @@ const cells = computed(() => monthGrid(month.value))
 const days = computed(() => byDate(month.value))
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const
 
-/** Teinte proportionnelle au résultat, plafonnée à ±3R pour rester lisible. */
+/** Teinte proportionnelle au résultat, plafonnée à ±3R ; 8 % au plus pour que le chiffre tienne 4,5:1, le contour marque le signe. */
 function tint(day: DayListItem | undefined): Record<string, string> {
   if (!day || day.summary.closedCount === 0) return {}
   const r = day.summary.totalR
   const strength = Math.min(Math.abs(r) / 3, 1)
   const color = r >= 0 ? 'var(--gain)' : 'var(--loss)'
   return {
-    '--cell-bg': `color-mix(in srgb, ${color} ${Math.round(12 + strength * 38)}%, transparent)`,
+    '--cell-bg': `color-mix(in srgb, ${color} ${Math.round(4 + strength * 4)}%, transparent)`,
+    '--cell-rim': `color-mix(in srgb, ${color} ${Math.round(35 + strength * 45)}%, transparent)`,
   }
 }
 
@@ -222,7 +223,7 @@ const monthStats = computed(() => {
 }
 .weekdays span {
   text-align: center;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-muted);
   padding-bottom: var(--space-2);
@@ -237,9 +238,10 @@ const monthStats = computed(() => {
   background: var(--cell-bg, transparent);
   color: var(--text);
   text-decoration: none;
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1.1;
-  border: 1px solid transparent;
+  border: 1px solid var(--cell-rim, transparent);
 }
 .cell:hover {
   border-color: var(--border);
@@ -251,7 +253,7 @@ const monthStats = computed(() => {
 .cell.outside {
   opacity: 0.35;
 }
-.cell.weekend:not(.traded) {
+.cell.weekend:not(.traded, .selected) {
   color: var(--text-muted);
 }
 .cell.today {
@@ -265,7 +267,7 @@ const monthStats = computed(() => {
   color: var(--accent-contrast);
 }
 .r {
-  font-size: 0.65rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .dot {
@@ -283,16 +285,17 @@ const monthStats = computed(() => {
   border-top: 1px solid var(--border);
 }
 .stats dt {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--text-muted);
 }
 .stats dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
 }
 .stats dd.sub {
   font-weight: 400;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 .stats a {
   color: var(--text);
