@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   instrumentInputSchema,
+  instrumentUpdateSchema,
   tradeInputSchema,
   tradingDayInputSchema,
 } from '../src/schemas/index.js'
@@ -75,7 +76,12 @@ describe('autres schémas', () => {
     expect(instrumentInputSchema.parse({ symbol: ' fra40 ' })).toEqual({
       symbol: 'FRA40',
       pointValue: 1,
+      currency: 'EUR',
     })
+  })
+
+  it('ne réinjecte aucune valeur par défaut dans une mise à jour partielle', () => {
+    expect(instrumentUpdateSchema.parse({ isActive: false })).toEqual({ isActive: false })
   })
 
   it('borne le niveau d’énergie entre 1 et 5', () => {

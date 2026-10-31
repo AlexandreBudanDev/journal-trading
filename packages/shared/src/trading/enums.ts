@@ -47,3 +47,10 @@ export const DEFAULT_EMOTIONS = [
   'Ennui',
   'Euphorie',
 ] as const
+
+/** Devise du compte : tous les montants restitués sont dans cette devise. */
+export const ACCOUNT_CURRENCY = 'EUR'
+
+/** Devises de cotation des actifs, toutes publiées par la BCE. */
+export const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD'] as const
+export type Currency = (typeof CURRENCIES)[number]

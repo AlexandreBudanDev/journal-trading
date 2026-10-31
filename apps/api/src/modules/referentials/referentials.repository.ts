@@ -1,7 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm'
-import type { Instrument, LabelItem } from '@tj/shared'
+import type { Currency, Instrument, LabelItem } from '@tj/shared'
 import type { Database } from '../../db/client.js'
-import { emotions, instruments, setups } from '../../db/schema/index.js'
+import { emotions, instruments, setups, trades } from '../../db/schema/index.js'
 
 export type LabelKind = 'setups' | 'emotions'
 
@@ -9,7 +9,14 @@ export interface InstrumentValues {
   symbol?: string
   name?: string | null
   pointValue?: number
+  currency?: Currency
   isActive?: boolean
+}
+
+export interface TradeRate {
+  id: string
+  fxRate: number
+  fxRateDate: string | null
 }
 
 export interface LabelValues {
@@ -22,6 +29,7 @@ const instrumentColumns = {
   symbol: instruments.symbol,
   name: instruments.name,
   pointValue: instruments.pointValue,
+  currency: instruments.currency,
   isActive: instruments.isActive,
 }
 
@@ -48,23 +56,53 @@ export class ReferentialsRepository {
         symbol: values.symbol,
         name: values.name ?? null,
         pointValue: values.pointValue,
+        currency: values.currency,
       })
       .returning(instrumentColumns)
     if (!row) throw new Error('Insertion d’actif sans retour.')
     return row
   }
 
-  async updateInstrument(
+  async findInstrument(userId: string, id: string): Promise<Instrument | undefined> {
+    const [row] = await this.db
+      .select(instrumentColumns)
+      .from(instruments)
+      .where(and(eq(instruments.id, id), eq(instruments.userId, userId)))
+      .limit(1)
+    return row
+  }
+
+  listInstrumentTrades(
+    userId: string,
+    instrumentId: string,
+  ): Promise<{ id: string; openedAt: Date; closedAt: Date | null }[]> {
+    return this.db
+      .select({ id: trades.id, openedAt: trades.openedAt, closedAt: trades.closedAt })
+      .from(trades)
+      .where(and(eq(trades.userId, userId), eq(trades.instrumentId, instrumentId)))
+  }
+
+  /** Actif et taux de ses trades changent ensemble : jamais de trades convertis dans l'ancienne devise. */
+  updateInstrument(
     userId: string,
     id: string,
     values: InstrumentValues,
+    tradeRates: TradeRate[] = [],
   ): Promise<Instrument | undefined> {
-    const [row] = await this.db
-      .update(instruments)
-      .set(values)
-      .where(and(eq(instruments.id, id), eq(instruments.userId, userId)))
-      .returning(instrumentColumns)
-    return row
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(instruments)
+        .set(values)
+        .where(and(eq(instruments.id, id), eq(instruments.userId, userId)))
+        .returning(instrumentColumns)
+      for (const { id: tradeId, ...rate } of tradeRates) {
+        await tx
+          .update(trades)
+          .set(rate)
+          .where(and(eq(trades.id, tradeId), eq(trades.userId, userId)))
+      }
+      return row
+    })
   }
 
   // Setups et émotions : même forme côté API, colonne « name » ou « label » en base.

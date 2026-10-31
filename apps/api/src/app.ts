@@ -13,6 +13,10 @@ import { AuthRepository } from './modules/auth/auth.repository.js'
 import { authPlugin } from './modules/auth/auth.plugin.js'
 import { authRoutes } from './modules/auth/auth.routes.js'
 import { AuthService } from './modules/auth/auth.service.js'
+import { fetchEcbRates, type FxProvider } from './modules/fx/ecb.js'
+import { FxRepository } from './modules/fx/fx.repository.js'
+import { fxRoutes } from './modules/fx/fx.routes.js'
+import { FxService } from './modules/fx/fx.service.js'
 import { healthRoutes } from './modules/health/health.routes.js'
 import { JournalRepository } from './modules/journal/journal.repository.js'
 import { journalRoutes } from './modules/journal/journal.routes.js'
@@ -26,13 +30,19 @@ import { registerOriginGuard } from './shared/origin-guard.js'
 export interface AppDependencies {
   env: Env
   db: Database
+  /** Remplacée dans les tests : aucun appel réseau vers la BCE. */
+  fxProvider?: FxProvider
 }
 
 /**
  * Assemble l'application sans l'écouter sur un port : les tests l'utilisent via `app.inject()`.
  * L'ordre compte : sécurité (helmet, rate limit, origine) → cookies/session → routes.
  */
-export async function buildApp({ env, db }: AppDependencies): Promise<FastifyInstance> {
+export async function buildApp({
+  env,
+  db,
+  fxProvider = fetchEcbRates,
+}: AppDependencies): Promise<FastifyInstance> {
   // 1. Instance et validation Zod
   const app = Fastify({
     logger:
@@ -63,14 +73,16 @@ export async function buildApp({ env, db }: AppDependencies): Promise<FastifyIns
   await app.register(authPlugin, { authService, cookieSecure: env.COOKIE_SECURE })
 
   // 4. Routes métier
+  const fxService = new FxService(new FxRepository(db), fxProvider)
   await app.register(
     async (api) => {
       await api.register(healthRoutes(db))
       await api.register(authRoutes, { prefix: '/auth' })
       await api.register(
-        referentialsRoutes(new ReferentialsService(new ReferentialsRepository(db))),
+        referentialsRoutes(new ReferentialsService(new ReferentialsRepository(db), fxService)),
       )
-      await api.register(journalRoutes(new JournalService(new JournalRepository(db))))
+      await api.register(journalRoutes(new JournalService(new JournalRepository(db), fxService)))
+      await api.register(fxRoutes(fxService))
     },
     { prefix: '/api' },
   )

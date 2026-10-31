@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { EXIT_REASONS, TRADE_DIRECTIONS, type TradeDirection } from '../trading/enums.js'
+import {
+  CURRENCIES,
+  EXIT_REASONS,
+  TRADE_DIRECTIONS,
+  type TradeDirection,
+} from '../trading/enums.js'
 
 /** Date de séance au format AAAA-MM-JJ (journée telle que vécue par le trader, sans fuseau). */
 export const sessionDateSchema = z.iso.date({ error: 'Date attendue au format AAAA-MM-JJ.' })
@@ -41,6 +46,8 @@ const tradeFields = {
   exitPrice: price.nullish(),
   exitReason: z.enum(EXIT_REASONS).nullish(),
   fees: z.number().min(0, 'Ne peut pas être négatif.').max(1e9).default(0),
+  /** Taux saisi à la main (1 unité de devise en euros). Vide : taux de la BCE. */
+  fxRate: z.number().positive('Doit être positif.').max(1e6).nullish(),
   followedPlan: z.boolean().nullish(),
   lesson: text(2000),
   screenshotUrl: z
@@ -136,6 +143,11 @@ export const tradeSchema = z.object({
   instrumentId: z.uuid(),
   instrumentSymbol: z.string(),
   pointValue: z.number(),
+  instrumentCurrency: z.enum(CURRENCIES),
+  /** Taux figé sur le trade : l'historique ne bouge pas avec le cours du jour. */
+  fxRate: z.number(),
+  /** Date de publication du taux ; null s'il est saisi à la main ou si l'actif est en euros. */
+  fxRateDate: z.string().nullable(),
   setupId: z.uuid().nullable(),
   emotionId: z.uuid().nullable(),
   direction: z.enum(TRADE_DIRECTIONS),
@@ -156,7 +168,14 @@ export const tradeSchema = z.object({
 })
 export type Trade = z.infer<typeof tradeSchema>
 
-// 3. Résumé de journée ---------------------------------------------------------------------------
+// 3. Taux de change ------------------------------------------------------------------------------
+
+export const fxRateQuerySchema = z.object({ currency: z.enum(CURRENCIES), date: sessionDateSchema })
+
+export const fxRateSchema = z.object({ rate: z.number(), rateDate: z.string() })
+export type FxRate = z.infer<typeof fxRateSchema>
+
+// 4. Résumé de journée ---------------------------------------------------------------------------
 
 export const daySummarySchema = z.object({
   tradeCount: z.number(),

@@ -45,6 +45,38 @@ describe('computeTradeMetrics', () => {
     expect(metrics.rMultiple).toBe(-2)
   })
 
+  it('convertit le risque et le résultat, sans changer le R hors frais', () => {
+    const gold = {
+      direction: 'long',
+      entryPrice: 2000,
+      stopPrice: 1990,
+      quantity: 0.05,
+      pointValue: 100,
+      exitPrice: 2020,
+    } as const
+    const inDollars = computeTradeMetrics(gold)
+    const inEuros = computeTradeMetrics({ ...gold, fxRate: 0.8 })
+    expect(inDollars.riskAmount).toBe(50)
+    expect(inEuros.riskAmount).toBe(40)
+    expect(inEuros.netPnl).toBe(80)
+    expect(inEuros.rMultiple).toBe(inDollars.rMultiple)
+  })
+
+  it('déduit les frais en euros, après conversion', () => {
+    const metrics = computeTradeMetrics({
+      direction: 'long',
+      entryPrice: 2000,
+      stopPrice: 1990,
+      quantity: 0.05,
+      pointValue: 100,
+      fxRate: 0.8,
+      exitPrice: 2020,
+      fees: 5,
+    })
+    expect(metrics.netPnl).toBe(75)
+    expect(metrics.rMultiple).toBe(1.875)
+  })
+
   it('laisse le résultat vide tant que le trade est ouvert', () => {
     const metrics = computeTradeMetrics({
       direction: 'long',

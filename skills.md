@@ -47,7 +47,7 @@ journal-trading/
 │   │   │   ├── db/               # Client, schéma Drizzle, runner de migrations
 │   │   │   ├── modules/<domaine>/  # Un dossier par domaine métier (voir §4) :
 │   │   │   │                       #   auth, health, referentials (actifs, setups, émotions),
-│   │   │   │                       #   journal (journées et trades)
+│   │   │   │                       #   journal (journées et trades), fx (taux BCE)
 │   │   │   ├── shared/           # Erreurs typées, gestionnaire d'erreurs, garde d'origine
 │   │   │   └── cli/              # Scripts d'administration (création de compte)
 │   │   └── test/                 # Tests d'intégration (app.inject + Postgres réel)
@@ -94,6 +94,9 @@ journal-trading/
   par le front vivent dans `packages/shared/src/schemas/`.
 - **Calculs métier** (risque, R, espérance) : uniquement dans `packages/shared/src/trading/metrics.ts`,
   fonctions pures testées. **Jamais stockés en base** (valeurs dérivées).
+- **Devises** : la valeur du point est dans la devise de l'actif, les montants restitués et les frais en
+  euros. Le taux de change est figé sur chaque trade (ADR-013) ; le front n'effectue aucune conversion.
+- **Zod** : pas de `.default()` dans un schéma passé à `.partial()`, Zod 4 les appliquerait à chaque mise à jour.
 - **Imports** : chemins relatifs avec extension `.js` (ESM NodeNext) ; `import type` pour les types (lint).
 - **Commentaires** : expliquer le _pourquoi_, pas le _comment_. Jalons `// 1. …` dans les fichiers longs.
 
@@ -143,6 +146,7 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 | `GET /api/days?from&to`                      | Historique (90 jours par défaut, 366 au maximum)             |
 | `GET`, `PUT /api/days/:date`                 | Séance : plan, bilan, trades et résumé calculé               |
 | `POST /api/trades`                           | Créer un trade (crée la journée si besoin)                   |
+| `GET /api/fx-rates?currency&date`            | Taux BCE en euros à cette date (`null` si indisponible)      |
 | `PATCH`, `DELETE /api/trades/:id`            | Modifier (cohérence vérifiée sur l'état fusionné), supprimer |
 
 Toute route privée : `onRequest: app.requireAuth` (authentification **avant** la validation), filtre
