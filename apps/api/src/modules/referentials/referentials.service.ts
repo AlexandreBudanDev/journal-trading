@@ -1,8 +1,10 @@
 import {
+  ACCOUNT_CURRENCY,
   instrumentInputSchema,
   instrumentUpdateSchema,
   labelInputSchema,
   labelUpdateSchema,
+  type Currency,
   type Instrument,
   type InstrumentInput,
   type InstrumentUpdate,
@@ -12,14 +14,19 @@ import {
   type Referentials,
 } from '@tj/shared'
 import { isUniqueViolation } from '../../shared/db-errors.js'
-import { ConflictError, NotFoundError } from '../../shared/errors.js'
-import type { LabelKind, ReferentialsRepository } from './referentials.repository.js'
+import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors.js'
+import type { FxService } from '../fx/fx.service.js'
+import { referenceDay } from '../fx/reference-day.js'
+import type { LabelKind, ReferentialsRepository, TradeRate } from './referentials.repository.js'
 
 const LABEL_NOUNS: Record<LabelKind, string> = { setups: 'Ce setup', emotions: 'Cette émotion' }
 
 /** Règles des référentiels : unicité par utilisateur, désactivation plutôt que suppression. */
 export class ReferentialsService {
-  constructor(private readonly repository: ReferentialsRepository) {}
+  constructor(
+    private readonly repository: ReferentialsRepository,
+    private readonly fx: FxService,
+  ) {}
 
   async list(userId: string): Promise<Referentials> {
     const [instruments, setups, emotions] = await Promise.all([
@@ -39,11 +46,44 @@ export class ReferentialsService {
 
   async updateInstrument(userId: string, id: string, input: InstrumentUpdate): Promise<Instrument> {
     const values = instrumentUpdateSchema.parse(input)
+    const tradeRates = values.currency ? await this.ratesAfter(userId, id, values.currency) : []
     const row = await this.uniquely('Un autre actif porte déjà ce symbole.', () =>
-      this.repository.updateInstrument(userId, id, values),
+      this.repository.updateInstrument(userId, id, values, tradeRates),
     )
     if (!row) throw new NotFoundError('Actif introuvable.')
     return row
+  }
+
+  /**
+   * Taux de ses trades si l'actif change de devise : les anciens ne veulent plus rien dire.
+   * Un taux introuvable annule tout le changement plutôt que de laisser des montants faux.
+   */
+  private async ratesAfter(userId: string, id: string, currency: Currency): Promise<TradeRate[]> {
+    const instrument = await this.repository.findInstrument(userId, id)
+    if (!instrument) throw new NotFoundError('Actif introuvable.')
+    if (instrument.currency === currency) return []
+
+    const trades = await this.repository.listInstrumentTrades(userId, id)
+    const rates: TradeRate[] = []
+    for (const trade of trades) {
+      if (currency === ACCOUNT_CURRENCY) {
+        rates.push({ id: trade.id, fxRate: 1, fxRateDate: null })
+        continue
+      }
+      const found = await this.fx.rateFor(
+        currency,
+        referenceDay({
+          openedAt: trade.openedAt.toISOString(),
+          closedAt: trade.closedAt?.toISOString(),
+        }),
+      )
+      if (!found) {
+        const message = 'Taux de change indisponible : réessaie plus tard.'
+        throw new ValidationError(message, [{ path: 'currency', message }])
+      }
+      rates.push({ id: trade.id, fxRate: found.rate, fxRateDate: found.rateDate })
+    }
+    return rates
   }
 
   createLabel(userId: string, kind: LabelKind, input: LabelInput): Promise<LabelItem> {

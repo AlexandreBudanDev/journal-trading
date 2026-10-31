@@ -15,9 +15,12 @@ export interface TradeFigures {
   stopPrice: number
   targetPrice?: number | null
   quantity: number
-  /** Valeur en devise du compte d'un point de mouvement pour 1 unité. 1 par défaut (actions, CFD 1 €/pt). */
+  /** Valeur d'un point de mouvement pour 1 unité, en devise de l'actif. 1 par défaut (actions, CFD 1 €/pt). */
   pointValue?: number | null
+  /** Valeur d'une unité de la devise de l'actif en devise du compte. 1 par défaut (actif en euros). */
+  fxRate?: number | null
   exitPrice?: number | null
+  /** En devise du compte : c'est ainsi que le courtier les débite. */
   fees?: number | null
 }
 
@@ -41,7 +44,8 @@ const round = (value: number, decimals = 6): number => {
 }
 
 export function computeTradeMetrics(trade: TradeFigures): TradeMetrics {
-  const pointValue = trade.pointValue ?? 1
+  // Un seul taux par trade : le risque et le résultat sont convertis pareil, le R n'en dépend pas.
+  const pointValue = (trade.pointValue ?? 1) * (trade.fxRate ?? 1)
   const stopDistance = Math.abs(trade.entryPrice - trade.stopPrice)
 
   if (stopDistance === 0) {

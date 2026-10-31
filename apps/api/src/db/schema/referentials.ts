@@ -1,4 +1,5 @@
-import { boolean, index, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core'
+import { boolean, index, pgEnum, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core'
+import { ACCOUNT_CURRENCY, CURRENCIES } from '@tj/shared'
 import { decimal, id, timestamps } from './_columns.js'
 import { users } from './users.js'
 
@@ -6,6 +7,8 @@ import { users } from './users.js'
  * Référentiels propres à chaque utilisateur (listes déroulantes du journal).
  * `isActive` permet de retirer une valeur des formulaires sans casser l'historique des trades.
  */
+
+export const currency = pgEnum('currency', CURRENCIES)
 
 export const setups = pgTable(
   'setups',
@@ -46,8 +49,9 @@ export const instruments = pgTable(
     /** Symbole tel qu'affiché chez le courtier (ex. FRA40, EURUSD) : sert aussi au futur import xStation. */
     symbol: text().notNull(),
     name: text(),
-    /** Valeur d'un point pour 1 unité, dans la devise du compte. */
+    /** Valeur d'un point pour 1 unité, dans la devise de l'actif. */
     pointValue: decimal().notNull().default(1),
+    currency: currency().notNull().default(ACCOUNT_CURRENCY),
     isActive: boolean().notNull().default(true),
     ...timestamps,
   },

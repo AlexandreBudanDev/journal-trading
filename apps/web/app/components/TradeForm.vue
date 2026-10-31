@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import {
+  ACCOUNT_CURRENCY,
   EXIT_REASONS,
   EXIT_REASON_LABELS,
   computeTradeMetrics,
   tradeConsistencyIssues,
+  type FxRate,
   type Trade,
   type TradeDirection,
   type ExitReason,
@@ -35,6 +37,7 @@ interface FormState {
   exitPrice: number | ''
   exitReason: ExitReason | ''
   fees: number | ''
+  fxRate: number | ''
   followedPlan: boolean | null
   lesson: string
   screenshotUrl: string
@@ -64,6 +67,11 @@ function initialState(trade: Trade | null): FormState {
     exitPrice: trade?.exitPrice ?? '',
     exitReason: trade?.exitReason ?? '',
     fees: trade?.fees ?? 0,
+    // Sans date de publication, un taux en devise a été saisi à la main : on le remontre tel quel.
+    fxRate:
+      trade && trade.fxRateDate === null && trade.instrumentCurrency !== ACCOUNT_CURRENCY
+        ? trade.fxRate
+        : '',
     followedPlan: trade?.followedPlan ?? null,
     lesson: trade?.lesson ?? '',
     screenshotUrl: trade?.screenshotUrl ?? '',
@@ -86,6 +94,45 @@ const emotionOptions = computed(() => visible(emotions.value, props.trade?.emoti
 const selectedInstrument = computed(() => instruments.value.find((i) => i.id === form.instrumentId))
 const pointValue = computed(() => selectedInstrument.value?.pointValue ?? 1)
 
+// Taux de change : seulement pour l'aperçu, l'API fixe elle-même celui du trade à l'enregistrement.
+const currency = computed(() => selectedInstrument.value?.currency ?? ACCOUNT_CURRENCY)
+const isForeign = computed(() => currency.value !== ACCOUNT_CURRENCY)
+const automaticRate = ref<FxRate | null>(null)
+// Tant que la réponse n'est pas là, rien ne permet de dire que le taux est indisponible.
+const rateLoading = ref(false)
+watch(
+  currency,
+  async (code) => {
+    automaticRate.value = null
+    rateLoading.value = code !== ACCOUNT_CURRENCY
+    if (code === ACCOUNT_CURRENCY) return
+    let found: FxRate | null = null
+    try {
+      found = await api<FxRate | null>('/fx-rates', {
+        query: { currency: code, date: props.sessionDate },
+      })
+    } catch {
+      // Le message « indisponible » invite alors à saisir le taux à la main.
+    }
+    // Réponse tardive d'une devise qui n'est plus sélectionnée : ignorée.
+    if (code !== currency.value) return
+    automaticRate.value = found
+    rateLoading.value = false
+  },
+  { immediate: true },
+)
+const manualRate = computed(() => numberOrNull(form.fxRate))
+const effectiveRate = computed(() =>
+  isForeign.value ? (manualRate.value ?? automaticRate.value?.rate ?? null) : 1,
+)
+/** Un taux vieux de plus d'un long week-end signale que la BCE n'a pas répondu. */
+const STALE_RATE_DAYS = 5
+const staleRate = computed(() => {
+  const rateDate = automaticRate.value?.rateDate
+  if (!rateDate || manualRate.value !== null) return false
+  return Date.parse(props.sessionDate) - Date.parse(rateDate) > STALE_RATE_DAYS * 86_400_000
+})
+
 // 2. Construction de la requête -------------------------------------------------------------------
 function payload() {
   const hasExit = form.closeTime !== '' || form.exitPrice !== ''
@@ -104,6 +151,7 @@ function payload() {
     exitPrice: numberOrNull(form.exitPrice),
     exitReason: form.exitReason || null,
     fees: numberOrNull(form.fees) ?? 0,
+    fxRate: isForeign.value ? manualRate.value : null,
     followedPlan: form.followedPlan,
     lesson: textOrNull(form.lesson),
     screenshotUrl: textOrNull(form.screenshotUrl),
@@ -131,12 +179,17 @@ const preview = computed(() => {
   const data = payload()
   if (
     !selectedInstrument.value ||
+    effectiveRate.value === null ||
     !(data.entryPrice > 0 && data.stopPrice > 0 && data.quantity > 0) ||
     data.entryPrice === data.stopPrice
   ) {
     return null
   }
-  return computeTradeMetrics({ ...data, pointValue: pointValue.value })
+  return computeTradeMetrics({
+    ...data,
+    pointValue: pointValue.value,
+    fxRate: effectiveRate.value,
+  })
 })
 
 // Après une première tentative d'envoi, les erreurs suivent la saisie en direct
@@ -336,7 +389,39 @@ onMounted(() => dialog.value?.showModal())
               :aria-invalid="invalid"
             />
           </FormField>
+          <FormField
+            v-if="isForeign"
+            v-slot="{ id, invalid }"
+            :label="`Taux manuel (1 ${currency} en €)`"
+            hint="Vide : taux de la BCE."
+            :error="errors.fxRate"
+          >
+            <input
+              :id="id"
+              v-model.number="form.fxRate"
+              class="input num"
+              type="number"
+              step="any"
+              min="0"
+              inputmode="decimal"
+              :placeholder="automaticRate ? formatNumber(automaticRate.rate, 4) : undefined"
+              :aria-invalid="invalid"
+            />
+          </FormField>
         </div>
+        <p
+          v-if="isForeign && effectiveRate === null && !rateLoading"
+          class="rate-note stale"
+          role="status"
+        >
+          Taux BCE indisponible : saisis le taux à la main.
+        </p>
+        <p v-else-if="isForeign && manualRate === null && automaticRate" class="rate-note hint">
+          <span :class="{ stale: staleRate }">
+            1 {{ currency }} = {{ formatNumber(automaticRate.rate, 4) }} € · taux BCE du
+            {{ formatShortDate(automaticRate.rateDate) }}
+          </span>
+        </p>
       </fieldset>
 
       <fieldset class="group">
@@ -404,7 +489,9 @@ onMounted(() => dialog.value?.showModal())
         >
         <span
           >1 point =
-          <strong class="num">{{ formatMoney(pointValue, { signed: false }) }}</strong></span
+          <strong class="num">{{
+            formatMoney(pointValue * (effectiveRate ?? 1), { signed: false })
+          }}</strong></span
         >
         <span
           >R:R prévu
@@ -470,5 +557,11 @@ onMounted(() => dialog.value?.showModal())
 }
 .push-right {
   margin-left: auto;
+}
+.rate-note {
+  margin: var(--space-3) 0 0;
+}
+.stale {
+  color: var(--warn);
 }
 </style>

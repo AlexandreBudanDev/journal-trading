@@ -34,6 +34,8 @@ users ─┬─< sessions
        ├─< emotions      (référentiel)
        ├─< instruments   (référentiel, valeur du point)
        └─< trading_days ─< trades >─ instruments / setups / emotions
+
+fx_rates (cache des taux BCE, commun à tous)
 ```
 
 | Table                               | Rôle                                                                                |
@@ -43,6 +45,7 @@ users ─┬─< sessions
 | `trading_days`                      | Une ligne par jour de séance : plan (contexte, limites, énergie) et bilan           |
 | `trades`                            | Exécution (prix, stop, quantité, sortie, frais) + partie humaine (raison, émotion…) |
 | `setups`, `emotions`, `instruments` | Listes propres à l'utilisateur, désactivables                                       |
+| `fx_rates`                          | Cache des taux BCE : donnée publique, sans `user_id`                                |
 
 Invariants garantis par la base : stop ≠ entrée, quantité > 0, frais ≥ 0, sortie complète ou absente
 (prix et date ensemble), clôture après ouverture, énergie entre 1 et 5, une seule journée par date.
@@ -122,6 +125,22 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
   restauration par `deploy/restore-db.sh`, atomique, API arrêtée pendant l'opération.
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
+
+### ADR-013 — Actifs multi-devises, restitution en euros
+
+- **Contexte** : une valeur du point saisie en euros est fausse dès que le taux bouge, et XTB donne la taille
+  du contrat dans la devise de l'actif (GOLD : 100 $ par lot).
+- **Décision** : chaque actif porte sa devise et sa valeur du point dans cette devise. Chaque trade fige un
+  `fx_rate` (euros pour 1 unité) ; les métriques le multiplient, les frais restent en euros.
+- **Taux figé** : c'est une donnée d'origine, comme un prix, donc compatible avec ADR-002. Recalculer au cours
+  du jour ferait bouger tout l'historique.
+- **Source** : taux de référence BCE, API officielle sans clé (`data-api.ecb.europa.eu`), un taux par jour ouvré
+  publié vers 16 h ; le jour retenu est celui de la clôture, ou de l'entrée tant que le trade est ouvert.
+- **Pannes** : cache `fx_rates`, puis dernier taux connu ; sans aucun taux, saisie manuelle obligatoire. Un
+  taux manuel prime et reste figé tant qu'il n'est pas retiré. La date du taux est affichée dans le formulaire.
+- **Changer la devise d'un actif** reconvertit ses trades dans la même transaction, ou n'applique rien.
+- **Conséquences** : l'API appelle un service externe (lecture seule, aucune donnée personnelle envoyée, délai
+  de 5 s). Résultats proches de xStation, pas identiques au centime : XTB applique son propre taux à la clôture.
 
 ### ADR-012 — Intégration continue sur GitHub Actions
 

@@ -2,7 +2,13 @@ import type { LightMyRequestResponse } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { AuthRepository } from '../src/modules/auth/auth.repository.js'
 import { AuthService } from '../src/modules/auth/auth.service.js'
-import { createTestContext, resetDatabase, sessionCookieFrom, type TestContext } from './helpers.js'
+import {
+  createTestContext,
+  fakeEcb,
+  resetDatabase,
+  sessionCookieFrom,
+  type TestContext,
+} from './helpers.js'
 
 const PASSWORD = 'un-mot-de-passe-solide'
 const DATE = '2026-10-29'
@@ -82,6 +88,7 @@ describe('accès', () => {
       ['GET', `/days/${DATE}`],
       ['GET', '/days'],
       ['POST', '/trades'],
+      ['GET', `/fx-rates?currency=USD&date=${DATE}`],
     ] as const) {
       const response = await ctx.app.inject({ method, url: `/api${url}` })
       expect(response.statusCode, `${method} ${url}`).toBe(401)
@@ -286,5 +293,166 @@ describe('trades', () => {
     expect(list.map((d: { sessionDate: string }) => d.sessionDate)).toEqual(['2026-10-30', DATE])
     expect(list[1]).toMatchObject({ hasPlan: true, hasReview: true, summary: { tradeCount: 2 } })
     expect(list[0]).toMatchObject({ hasPlan: true, hasReview: false })
+  })
+})
+
+describe('devises', () => {
+  const closedTrade = (instrumentId: string, extra: Record<string, unknown> = {}) =>
+    longTrade(instrumentId, {
+      entryPrice: 2000,
+      stopPrice: 1990,
+      targetPrice: 2030,
+      quantity: 0.05,
+      exitPrice: 2020,
+      closedAt: '2026-10-29T10:00:00.000Z',
+      ...extra,
+    })
+
+  async function createGold(cookie = alice): Promise<string> {
+    const response = await call(cookie, 'POST', '/instruments', {
+      symbol: 'GOLD',
+      pointValue: 100,
+      currency: 'USD',
+    })
+    expect(response.statusCode).toBe(201)
+    return response.json().id
+  }
+
+  it('désactiver un actif ne touche ni sa valeur du point ni sa devise', async () => {
+    const id = await createGold()
+    const updated = await call(alice, 'PATCH', `/instruments/${id}`, { isActive: false })
+    expect(updated.json()).toMatchObject({ pointValue: 100, currency: 'USD', isActive: false })
+  })
+
+  it('un actif en euros garde un taux de 1, sans appeler la BCE', async () => {
+    const id = await createInstrument(alice)
+    const created = await call(alice, 'POST', '/trades', longTrade(id, { fxRate: 2 }))
+    expect(created.json()).toMatchObject({
+      instrumentCurrency: 'EUR',
+      fxRate: 1,
+      fxRateDate: null,
+      metrics: { riskAmount: 15 },
+    })
+    expect(fakeEcb.calls).toBe(0)
+  })
+
+  it('convertit en euros au taux BCE de la clôture et le fige sur le trade', async () => {
+    fakeEcb.rates.USD = [
+      { date: '2026-10-28', rate: 0.5 },
+      { date: DATE, rate: 0.8 },
+    ]
+    const created = await call(alice, 'POST', '/trades', closedTrade(await createGold()))
+    expect(created.statusCode).toBe(201)
+    expect(created.json()).toMatchObject({
+      fxRate: 0.8,
+      fxRateDate: DATE,
+      metrics: { riskAmount: 40, netPnl: 80, rMultiple: 2 },
+    })
+
+    // La séance résume des euros, et le cache évite un second appel pour la même date.
+    fakeEcb.rates.USD = [{ date: DATE, rate: 0.1 }]
+    const day = (await call(alice, 'GET', `/days/${DATE}`)).json()
+    expect(day.summary.totalPnl).toBe(80)
+    const calls = fakeEcb.calls
+    await call(alice, 'GET', `/fx-rates?currency=USD&date=${DATE}`)
+    expect(fakeEcb.calls).toBe(calls)
+  })
+
+  it('prend le dernier taux publié pour un jour sans cotation', async () => {
+    fakeEcb.rates.USD = [{ date: '2026-10-30', rate: 0.8 }]
+    const weekend = await call(alice, 'GET', '/fx-rates?currency=USD&date=2026-11-01')
+    expect(weekend.json()).toEqual({ rate: 0.8, rateDate: '2026-10-30' })
+  })
+
+  it('un trade ouvert prend le taux de l’entrée, puis celui de la clôture', async () => {
+    fakeEcb.rates.USD = [
+      { date: DATE, rate: 0.8 },
+      { date: '2026-10-30', rate: 0.5 },
+    ]
+    const created = await call(alice, 'POST', '/trades', longTrade(await createGold()))
+    expect(created.json()).toMatchObject({ fxRate: 0.8, fxRateDate: DATE })
+
+    const closed = await call(alice, 'PATCH', `/trades/${created.json().id}`, {
+      exitPrice: 7530,
+      closedAt: '2026-10-30T10:00:00.000Z',
+    })
+    expect(closed.json()).toMatchObject({ fxRate: 0.5, fxRateDate: '2026-10-30' })
+  })
+
+  it('conserve un taux manuel jusqu’à ce qu’il soit retiré', async () => {
+    fakeEcb.rates.USD = [{ date: DATE, rate: 0.8 }]
+    const created = await call(
+      alice,
+      'POST',
+      '/trades',
+      closedTrade(await createGold(), { fxRate: 0.9 }),
+    )
+    expect(created.json()).toMatchObject({ fxRate: 0.9, fxRateDate: null })
+
+    const url = `/trades/${created.json().id}`
+    const edited = await call(alice, 'PATCH', url, { lesson: 'Sorti trop tôt.' })
+    expect(edited.json()).toMatchObject({ fxRate: 0.9, fxRateDate: null })
+
+    const removed = await call(alice, 'PATCH', url, { fxRate: null })
+    expect(removed.json()).toMatchObject({ fxRate: 0.8, fxRateDate: DATE })
+  })
+
+  it('BCE en panne : dernier taux connu, sinon saisie manuelle obligatoire', async () => {
+    const gold = await createGold()
+    fakeEcb.down = true
+    const refused = await call(alice, 'POST', '/trades', closedTrade(gold))
+    expect(refused.statusCode).toBe(400)
+    expect(refused.json().error.details[0].path).toBe('fxRate')
+    expect(
+      (await call(alice, 'POST', '/trades', closedTrade(gold, { fxRate: 0.9 }))).statusCode,
+    ).toBe(201)
+
+    fakeEcb.down = false
+    fakeEcb.rates.USD = [{ date: '2026-10-20', rate: 0.7 }]
+    await call(alice, 'GET', '/fx-rates?currency=USD&date=2026-10-20')
+    fakeEcb.down = true
+    const created = await call(alice, 'POST', '/trades', closedTrade(gold))
+    expect(created.json()).toMatchObject({ fxRate: 0.7, fxRateDate: '2026-10-20' })
+
+    // Une panne ne bloque pas non plus la modification d'un trade qui a déjà un taux.
+    const orphan = await call(alice, 'PATCH', `/trades/${created.json().id}`, { fxRate: null })
+    expect(orphan.json()).toMatchObject({ fxRate: 0.7 })
+  })
+
+  it('changer la devise d’un actif reconvertit ses trades, ou n’applique rien', async () => {
+    const id = await createInstrument(alice, 'GOLD', 100)
+    const trade = await call(alice, 'POST', '/trades', closedTrade(id))
+    expect(trade.json()).toMatchObject({ fxRate: 1, metrics: { netPnl: 100 } })
+
+    fakeEcb.down = true
+    const refused = await call(alice, 'PATCH', `/instruments/${id}`, { currency: 'USD' })
+    expect(refused.statusCode).toBe(400)
+    const unchanged = (await call(alice, 'GET', '/referentials')).json().instruments[0]
+    expect(unchanged.currency).toBe('EUR')
+
+    fakeEcb.down = false
+    fakeEcb.rates.USD = [{ date: DATE, rate: 0.8 }]
+    const updated = await call(alice, 'PATCH', `/instruments/${id}`, { currency: 'USD' })
+    expect(updated.json().currency).toBe('USD')
+    const usdDay = (await call(alice, 'GET', `/days/${DATE}`)).json()
+    expect(usdDay.trades[0]).toMatchObject({ fxRate: 0.8, metrics: { netPnl: 80 } })
+
+    await call(alice, 'PATCH', `/instruments/${id}`, { currency: 'EUR' })
+    const eurDay = (await call(alice, 'GET', `/days/${DATE}`)).json()
+    expect(eurDay.trades[0]).toMatchObject({
+      fxRate: 1,
+      fxRateDate: null,
+      metrics: { netPnl: 100 },
+    })
+  })
+
+  it('un actif étranger reste inaccessible, devise comprise', async () => {
+    const id = await createGold()
+    expect((await call(bob, 'PATCH', `/instruments/${id}`, { currency: 'EUR' })).statusCode).toBe(
+      404,
+    )
+    expect((await call(alice, 'GET', '/fx-rates?currency=XXX&date=2026-10-29')).statusCode).toBe(
+      400,
+    )
   })
 })
