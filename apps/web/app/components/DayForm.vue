@@ -24,10 +24,19 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [view: DayView] }>()
 
 const values = reactive<Record<string, string | number | ''>>({})
+// Dernières valeurs reçues du serveur : un champ qui en diffère contient une saisie en cours.
+const synced: Record<string, string | number | ''> = {}
+let syncedDate: string | null = null
+
 function load(): void {
+  // La page est réutilisée d'un jour à l'autre : un brouillon ne doit pas suivre sur une autre date.
+  const sameDay = syncedDate === props.view.sessionDate
+  syncedDate = props.view.sessionDate
   for (const field of props.fields) {
-    const current = props.view.day?.[field.key]
-    values[field.key] = current ?? ''
+    const current = props.view.day?.[field.key] ?? ''
+    // Ajouter un trade ou enregistrer l'autre formulaire rafraîchit la vue : ne pas écraser la saisie.
+    if (!sameDay || values[field.key] === synced[field.key]) values[field.key] = current
+    synced[field.key] = current
   }
 }
 watch(() => props.view, load, { immediate: true })
@@ -52,6 +61,8 @@ async function onSubmit(): Promise<void> {
   try {
     const view = await api<DayView>(`/days/${props.sessionDate}`, { method: 'PUT', body })
     savedAt.value = new Date()
+    // Saisie enregistrée : la vue reçue (textes normalisés) doit la remplacer.
+    Object.assign(synced, values)
     emit('saved', view)
   } catch (error) {
     errorMessage.value = apiErrorMessage(error, 'Enregistrement impossible.')
