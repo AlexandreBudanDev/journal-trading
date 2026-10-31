@@ -38,3 +38,15 @@ export class ConflictError extends AppError {
     super(409, 'CONFLICT', message)
   }
 }
+
+export class NotFoundError extends AppError {
+  constructor(message = 'Ressource introuvable.') {
+    super(404, 'NOT_FOUND', message)
+  }
+}
+
+export class ValidationError extends AppError {
+  constructor(message: string, details?: unknown) {
+    super(400, 'VALIDATION_ERROR', message, details)
+  }
+}

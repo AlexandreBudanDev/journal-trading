@@ -20,23 +20,23 @@ Mono-utilisateur, mais exposé sur Internet : la sécurité est traitée comme p
 
 ## 2. Stack
 
-| Couche      | Choix                                                      |
-| ----------- | ---------------------------------------------------------- |
-| Langage     | TypeScript strict partout (Node 22+)                       |
-| Monorepo    | pnpm workspaces                                            |
-| Front       | Nuxt 4 (Vue 3), mode SPA, build statique                   |
-| API         | Fastify 5 + `fastify-type-provider-zod` (validation Zod 4) |
-| Base        | PostgreSQL 16 + Drizzle ORM (migrations SQL `drizzle-kit`) |
-| Auth        | Sessions en base, cookie httpOnly, Argon2id                |
-| Tests       | Vitest (unitaires + intégration API sur vraie base)        |
-| Conteneurs  | Docker Compose ; Caddy sert le front et route `/api`       |
+| Couche      | Choix                                                                |
+| ----------- | -------------------------------------------------------------------- |
+| Langage     | TypeScript strict partout (Node 22+)                                 |
+| Monorepo    | pnpm workspaces                                                      |
+| Front       | Nuxt 4 (Vue 3), mode SPA, build statique                             |
+| API         | Fastify 5 + `fastify-type-provider-zod` (validation Zod 4)           |
+| Base        | PostgreSQL 16 + Drizzle ORM (migrations SQL `drizzle-kit`)           |
+| Auth        | Sessions en base, cookie httpOnly, Argon2id                          |
+| Tests       | Vitest (unitaires + intégration API sur vraie base)                  |
+| Conteneurs  | Docker Compose ; Caddy sert le front et route `/api`                 |
 
 Avant d'ajouter une dépendance : vérifier qu'aucune brique existante ne couvre le besoin et le justifier dans `architecture.md`.
 
 ## 3. Arborescence
 
 ```
-trading-journal/
+journal-trading/
 ├── apps/
 │   ├── api/                      # API Fastify
 │   │   ├── drizzle/              # Migrations SQL générées (versionnées, ne jamais éditer à la main)
@@ -45,7 +45,9 @@ trading-journal/
 │   │   │   ├── server.ts         # Point d'entrée : écoute, arrêt propre, tâches périodiques
 │   │   │   ├── config/env.ts     # Variables d'environnement validées par Zod
 │   │   │   ├── db/               # Client, schéma Drizzle, runner de migrations
-│   │   │   ├── modules/<domaine>/  # Un dossier par domaine métier (voir §4)
+│   │   │   ├── modules/<domaine>/  # Un dossier par domaine métier (voir §4) :
+│   │   │   │                       #   auth, health, referentials (actifs, setups, émotions),
+│   │   │   │                       #   journal (journées et trades)
 │   │   │   ├── shared/           # Erreurs typées, gestionnaire d'erreurs, garde d'origine
 │   │   │   └── cli/              # Scripts d'administration (création de compte)
 │   │   └── test/                 # Tests d'intégration (app.inject + Postgres réel)
@@ -58,10 +60,18 @@ trading-journal/
 │       │   ├── components/
 │       │   ├── utils/            # Client API, helpers (auto-importés)
 │       │   └── assets/css/       # main.css : jetons de design
+│       ├── Caddyfile             # Caddy du conteneur web : statique, CSP, routage /api
 │       └── scripts/csp.mjs       # Génère la CSP (empreintes des scripts inline) au build
 ├── packages/
 │   └── shared/                   # Code partagé front/API : enums, schémas Zod, calculs métier
-├── infra/caddy/Caddyfile         # Reverse proxy + en-têtes de sécurité
+├── deploy/                       # Branchement sur la plateforme (dépôt plateforme)
+│   ├── compose.prod.yml          # Stack de production : web (réseau edge), api, db
+│   ├── register.sh               # Enregistre le site Caddy et les hooks de sauvegarde
+│   ├── backup.dump               # Hook de sauvegarde : pg_dump sur stdout
+│   ├── restore-db.sh             # Restauration de la base depuis un dump sur stdin
+│   ├── lib.sh                    # Chemins et commande compose communs
+│   └── .env.example              # Variables de production
+├── docs/deploiement.md           # Déploiement de l'app sur serveur, exploitation, restauration
 ├── compose.yml                   # Environnement local (db seule, ou stack complète via profil `app`)
 ├── skills.md                     # Ce fichier
 └── architecture.md               # Décisions d'architecture et modèle de données
@@ -119,7 +129,25 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Aucun secret dans le code ni dans Git : `.env` (ignoré), modèle dans `.env.example`.
 - Pas de route d'inscription : comptes créés via `pnpm user:create`.
 - Ne jamais journaliser cookies, mots de passe ou jetons (redaction configurée dans `app.ts`).
-- Toute nouvelle route privée : `preHandler: app.requireAuth` + filtre `user_id` dans le repository.
+- Toute nouvelle route privée : `onRequest: app.requireAuth` (avant la validation, sinon un anonyme reçoit
+  des erreurs 400 détaillées) + filtre `user_id` dans le repository.
+
+### API du journal
+
+| Méthode et route                             | Rôle                                                         |
+| -------------------------------------------- | ------------------------------------------------------------ |
+| `GET /api/referentials`                      | Actifs, setups, émotions de l'utilisateur                    |
+| `POST`, `PATCH /api/instruments[/:id]`       | Créer, modifier, (dés)activer un actif                       |
+| `POST`, `PATCH /api/{setups,emotions}[/:id]` | Idem pour setups et émotions                                 |
+| `GET /api/days?from&to`                      | Historique (90 jours par défaut, 366 au maximum)             |
+| `GET`, `PUT /api/days/:date`                 | Séance : plan, bilan, trades et résumé calculé               |
+| `POST /api/trades`                           | Créer un trade (crée la journée si besoin)                   |
+| `PATCH`, `DELETE /api/trades/:id`            | Modifier (cohérence vérifiée sur l'état fusionné), supprimer |
+
+Toute route privée : `onRequest: app.requireAuth` (authentification **avant** la validation), filtre
+`user_id` dans le repository, et vérification que les références (actif, setup, émotion) appartiennent
+à l'utilisateur. Les règles de cohérence d'un trade (`tradeConsistencyIssues`) sont dans `@tj/shared`,
+appliquées à l'identique par le formulaire et par l'API.
 
 ## 5. Commandes
 
@@ -148,13 +176,33 @@ docker compose --profile app up --build
 docker compose --profile app exec api node dist/cli/create-user.js
 ```
 
+Production (détail dans [`docs/deploiement.md`](./docs/deploiement.md)) — l'app tourne sur la plateforme
+**serveur**, décrite dans le dépôt [`plateforme`](#) :
+
+```bash
+# Sur le serveur, dans /srv/apps/journal-trading
+docker compose -f deploy/compose.prod.yml --env-file deploy/.env up -d --build
+sudo deploy/register.sh                   # après chaque déploiement (idempotent)
+
+# Sur ton poste, avant tout commit de script
+shellcheck -x deploy/*.sh deploy/backup.dump
+```
+
+Règles de déploiement : l'app respecte le contrat de la plateforme (`plateforme/docs/ajouter-une-app.md`) :
+aucun port publié, alias `journal-trading-web` sur le réseau `edge`, base sur le réseau interne `app` ;
+aucun secret dans Git (`deploy/.env`).
 
 ## 6. Feuille de route
 
-| #   | Itération              | Statut     |
-| --- | ---------------------- | ---------- |
-| 1   | Fondations             | ✅ Terminé |
-| 2   | MVP journal            | À faire    |
-| 3   | Tableau de bord        | À faire    |
-| 4   | Serveur MCP (bilan IA) | À faire    |
-| 6   | Import xStation, CI/CD | À faire    |
+| #   | Itération                     | Statut             |
+| --- | ----------------------------- | ------------------ |
+| 1   | Fondations                    | ✅ Terminé         |
+| 2   | MVP journal                   | ✅ Terminé         |
+| 3   | Tableau de bord               | À faire            |
+| 4   | Serveur MCP (bilan IA)        | À faire            |
+| 5   | Hébergement (plateforme) | 🟡 Prêt à déployer |
+| 5b  | PWA (installable sur mobile)  | À la mise en ligne |
+| 6   | Import xStation, CI/CD        | À faire            |
+
+PWA (5b) : manifeste, icônes et service worker (module Nuxt dédié), à faire une fois le domaine en HTTPS
+(condition d'installation sur téléphone). Pas d'app native : même code, aucune publication sur les stores.

@@ -19,6 +19,6 @@ RUN pnpm --filter @tj/shared build \
 
 # 2. Service : Caddy + fichiers statiques + CSP calculée au build
 FROM caddy:2-alpine
-COPY infra/caddy/Caddyfile /etc/caddy/Caddyfile
+COPY apps/web/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /csp.caddy /etc/caddy/csp.caddy
 COPY --from=build /repo/apps/web/.output/public /srv

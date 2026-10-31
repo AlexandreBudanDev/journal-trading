@@ -9,14 +9,20 @@ s'ajoute ici (format court : contexte → décision → conséquences).
                  Navigateur (PC / mobile)
                           │ HTTPS
                           ▼
-│  Caddy  (TLS Let's Encrypt, en-têtes, CSP)        │
-│   ├── /          → fichiers statiques Nuxt (SPA)  │
-│   └── /api/*     → api:3001                       │
-│                                                   │
-│  API Fastify ──── PostgreSQL 16 (volume Docker)   │
-│   └── (itération 4) serveur MCP ◄── Claude        │
-└───────────────────────────────────────────────────┘
+┌────────────── plateforme (dépôt plateforme) ───────────────┐
+│  edge/caddy (TLS, HSTS)                                          │
+│   └── journal.example.com ── réseau edge ──┐              │
+│                                                   ▼              │
+│  ┌──── journal-trading (/srv/apps/journal-trading) ────────────┐ │
+│  │  web (Caddy, CSP)  ├── /       → fichiers statiques Nuxt     │ │
+│  │                    └── /api/*  → api:3001 ── PostgreSQL      │ │
+│  │  (itération 4) serveur MCP dans l'API ◄── Claude             │ │
+│  └──────────────────────────────────────────────────────────────┘ │
+└───────────────────────────────────────────────────────────────────┘
 ```
+
+Mise en production : [`docs/deploiement.md`](./docs/deploiement.md). La plateforme (serveur, frontal, forge,
+sauvegardes) est décrite dans le dépôt [`plateforme`](#).
 
 Front et API partagent **une seule origine** : pas de CORS, cookie de session `SameSite=Strict`.
 
@@ -95,12 +101,40 @@ Invariants garantis par la base : stop ≠ entrée, quantité > 0, frais ≥ 0, 
 - **Pourquoi** : une seule instance d'API ; déploiement en une commande.
 - **À revoir** si l'API passe à plusieurs instances (migration en tâche dédiée).
 
+### ADR-008 — (déplacée)
 
-- **Contexte** : GitLab demande 8 vCPU / 16 Go pour une installation sur une seule machine (base officielle).
-  et ne jamais accéder au socket Docker de l'hôte. Détails à l'itération 5.
+Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de l'application : ces décisions
+(anciennes ADR-008, 010 à 013) vivent désormais dans
+[`plateforme/architecture.md`](#).
 
 ### ADR-009 — Bilan IA via un serveur MCP (itération 4)
 
 - **Décision** : l'API exposera un serveur MCP en lecture seule (journées, trades, statistiques),
   authentifié par jeton dédié, connecté à Claude comme connecteur personnalisé.
 - **Pourquoi** : bilan conversationnel sans coût d'API ni copier-coller ; données non modifiables par l'IA.
+
+### ADR-010 — Déploiement sur la plateforme
+
+- **Décision** : l'app ne contient que ce qui lui appartient (images, `compose.prod.yml`, base) et se branche
+  sur la plateforme via son contrat : service `web` sur le réseau partagé `edge` (alias `journal-trading-web`),
+  site Caddy et hooks de sauvegarde écrits par `deploy/register.sh`.
+- **Sauvegarde** : `deploy/backup.dump` (pg_dump au format custom sur stdout) et `deploy/.env` (secrets) ;
+  restauration par `deploy/restore-db.sh`, atomique, API arrêtée pendant l'opération.
+- **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
+  démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
+
+### ADR-011 — API du journal : cohérence partagée, métriques à la lecture, isolation
+
+- **Cohérence d'un trade** (stop du côté perdant, objectif du côté gagnant, sortie complète, sortie après
+  l'entrée) : une seule fonction, `tradeConsistencyIssues` dans `@tj/shared`, appliquée par le formulaire avant
+  envoi et par l'API. En mise à jour partielle, l'API la vérifie sur **l'état fusionné** (un correctif valide
+  isolément peut rendre le trade incohérent, ex. inverser le sens sans déplacer le stop).
+- **Métriques** (risque, R, résultat, résumé de séance, respect des limites du plan) calculées à chaque lecture
+  depuis `@tj/shared` (ADR-002), jamais stockées.
+- **Isolation** : chaque requête filtre par utilisateur ; un trade ne peut référencer que les actifs, setups et
+  émotions de son utilisateur (sinon 400 « inconnu ») ; un trade d'un autre utilisateur répond 404.
+- **Authentification avant validation** (`onRequest`) : un visiteur anonyme reçoit 401, jamais le détail des
+  règles de validation.
+- **Ergonomie défensive** : aucun actif n'est présélectionné quand plusieurs existent, et la valeur du point
+  s'affiche dans l'aperçu du risque. Constaté en test : une présélection alphabétique choisissait EURUSD
+  (1 point = 100 000 €) et affichait un risque de 1,5 M€ sans que rien ne le signale.

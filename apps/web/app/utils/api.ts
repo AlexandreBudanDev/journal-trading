@@ -20,5 +20,12 @@ export function apiErrorMessage(error: unknown, fallback = 'Une erreur est surve
   return fallback
 }
 
+/** Détails de validation (par champ) d'une erreur API, s'il y en a. */
+export function apiErrorDetails(error: unknown): unknown {
+  if (error instanceof FetchError)
+    return (error.data as Partial<ApiError> | undefined)?.error?.details
+  return undefined
+}
+
 export const isUnauthorized = (error: unknown): boolean =>
   error instanceof FetchError && error.statusCode === 401

@@ -14,6 +14,12 @@ import { authPlugin } from './modules/auth/auth.plugin.js'
 import { authRoutes } from './modules/auth/auth.routes.js'
 import { AuthService } from './modules/auth/auth.service.js'
 import { healthRoutes } from './modules/health/health.routes.js'
+import { JournalRepository } from './modules/journal/journal.repository.js'
+import { journalRoutes } from './modules/journal/journal.routes.js'
+import { JournalService } from './modules/journal/journal.service.js'
+import { ReferentialsRepository } from './modules/referentials/referentials.repository.js'
+import { referentialsRoutes } from './modules/referentials/referentials.routes.js'
+import { ReferentialsService } from './modules/referentials/referentials.service.js'
 import { registerErrorHandler } from './shared/error-handler.js'
 import { registerOriginGuard } from './shared/origin-guard.js'
 
@@ -61,6 +67,10 @@ export async function buildApp({ env, db }: AppDependencies): Promise<FastifyIns
     async (api) => {
       await api.register(healthRoutes(db))
       await api.register(authRoutes, { prefix: '/auth' })
+      await api.register(
+        referentialsRoutes(new ReferentialsService(new ReferentialsRepository(db))),
+      )
+      await api.register(journalRoutes(new JournalService(new JournalRepository(db))))
     },
     { prefix: '/api' },
   )

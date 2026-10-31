@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Hook de sauvegarde (contrat de la plateforme) : écrit le dump PostgreSQL sur stdout.
+# Format custom : compressé, restaurable par deploy/restore-db.sh.
+set -Eeuo pipefail
+# shellcheck source-path=SCRIPTDIR source=lib.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib.sh"
+
+# shellcheck disable=SC2016 # variables évaluées dans le conteneur, pas sur l'hôte
+app_compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner'
