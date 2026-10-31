@@ -85,6 +85,24 @@ const planFields: DayField[] = [
   { key: 'energyLevel', label: 'Énergie (1 à 5)', type: 'energy' },
   { key: 'mindset', label: 'État d’esprit', type: 'text', placeholder: 'Reposé, concentré' },
 ]
+
+// Plan rempli : replié par défaut pour laisser les trades en haut de page pendant la séance.
+// Un plan vide reste ouvert : c'est la première chose à faire avant la séance.
+const planFilled = computed(() =>
+  planFields.some(({ key }) => {
+    const value = view.value?.day?.[key]
+    return value != null && value !== ''
+  }),
+)
+const planExpanded = ref(false)
+const showPlanForm = computed(() => !planFilled.value || planExpanded.value)
+watch(sessionDate, () => (planExpanded.value = false))
+
+function onPlanSaved(updated: DayView): void {
+  onDaySaved(updated)
+  planExpanded.value = false
+}
+
 const reviewFields: DayField[] = [
   { key: 'reviewWentWell', label: 'Ce qui a bien marché', type: 'textarea' },
   {
@@ -148,14 +166,28 @@ const reviewFields: DayField[] = [
         <article class="card">
           <div class="section-title">
             <h2>1. Plan</h2>
-            <span class="hint">Avant la séance</span>
+            <button
+              v-if="planFilled"
+              class="btn btn-ghost btn-sm"
+              type="button"
+              :aria-expanded="showPlanForm"
+              aria-controls="plan-form"
+              @click="planExpanded = !planExpanded"
+            >
+              {{ showPlanForm ? 'Replier' : 'Modifier' }}
+            </button>
+            <span v-else class="hint">Avant la séance</span>
           </div>
+          <PlanSummary v-if="view.day && !showPlanForm" :day="view.day" />
+          <!-- v-show : replier ne doit pas effacer une saisie en cours. -->
           <DayForm
+            v-show="showPlanForm"
+            id="plan-form"
             :session-date="sessionDate"
             :view="view"
             :fields="planFields"
             submit-label="Enregistrer le plan"
-            @saved="onDaySaved"
+            @saved="onPlanSaved"
           />
         </article>
 
