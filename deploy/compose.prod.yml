@@ -1,0 +1,69 @@
+# Production de journal-trading sur la plateforme (contrat : plateforme/docs/ajouter-une-app.md).
+#   cd /srv/apps/journal-trading && docker compose -f deploy/compose.prod.yml --env-file deploy/.env up -d --build
+#
+# Aucun port publié : le trafic arrive par le frontal de la plateforme, via le réseau partagé `edge`.
+name: journal-trading
+
+services:
+  # Front statique + routage /api (image apps/web). Seul service exposé à la plateforme.
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ':80'
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      edge:
+        # Alias unique sur le réseau partagé (contrat de la plateforme).
+        aliases: [journal-trading-web]
+      app: {}
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
+      API_HOST: 0.0.0.0
+      API_PORT: 3001
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      APP_ORIGIN: https://${JOURNAL_DOMAIN:?}
+      COOKIE_SECURE: 'true'
+      TRUST_PROXY: 'true'
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [app]
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [app]
+
+volumes:
+  db-data:
+
+networks:
+  # Réseau de la plateforme (créé par plateforme/edge) : doit exister avant le démarrage.
+  edge:
+    external: true
+  # Réseau interne : la base n'est jamais joignable depuis le frontal.
+  app: {}

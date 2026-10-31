@@ -5,6 +5,7 @@ Nuxt 4 · Fastify 5 · PostgreSQL 16 · Drizzle · Docker · Caddy.
 
 - Contexte, conventions et commandes : [`skills.md`](./skills.md)
 - Architecture et décisions : [`architecture.md`](./architecture.md)
+- Mise en production sur la plateforme ([`plateforme`](#)) : [`docs/deploiement.md`](./docs/deploiement.md)
 
 ## Démarrage rapide
 

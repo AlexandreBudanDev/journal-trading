@@ -1,0 +1,37 @@
+# Point d'entrée HTTP unique : front statique + /api vers l'API, sur la même origine.
+# Écoute en HTTP sur SITE_ADDRESS (":80") : en prod, le TLS est terminé par le frontal de la plateforme (plateforme/edge).
+{
+	servers {
+		# Fait confiance au frontal (réseau Docker privé) pour l'IP client dans X-Forwarded-For.
+		# Le frontal, lui, ne fait confiance à personne : un client ne peut pas forger son IP.
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:3001
+	}
+
+	handle {
+		root * /srv
+		# SPA : toute route inconnue retombe sur l'application.
+		try_files {path} {path}/index.html /200.html
+		file_server
+	}
+
+	# Les fichiers fingerprintés de Nuxt ne changent jamais : cache long.
+	@assets path /_nuxt/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	import /etc/caddy/csp.caddy
+}

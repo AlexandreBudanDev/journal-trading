@@ -9,16 +9,20 @@ s'ajoute ici (format court : contexte → décision → conséquences).
                  Navigateur (PC / mobile)
                           │ HTTPS
                           ▼
-│  edge (Caddy, TLS Let's Encrypt, HSTS)            │
-│   ├── journal.<domaine> → web (Caddy, CSP)        │
-│   │        ├── /        → fichiers statiques Nuxt │
-│   │        └── /api/*   → api:3001 ── PostgreSQL  │
-│  (itération 4) serveur MCP dans l'API ◄── Claude  │
-└──────────────────────────────────────┼────────────┘
-                                       ▼
+┌────────────── plateforme (dépôt plateforme) ───────────────┐
+│  edge/caddy (TLS, HSTS)                                          │
+│   └── journal.example.com ── réseau edge ──┐              │
+│                                                   ▼              │
+│  ┌──── journal-trading (/srv/apps/journal-trading) ────────────┐ │
+│  │  web (Caddy, CSP)  ├── /       → fichiers statiques Nuxt     │ │
+│  │                    └── /api/*  → api:3001 ── PostgreSQL      │ │
+│  │  (itération 4) serveur MCP dans l'API ◄── Claude             │ │
+│  └──────────────────────────────────────────────────────────────┘ │
+└───────────────────────────────────────────────────────────────────┘
 ```
 
-Procédure de mise en production : [`docs/deploiement.md`](./docs/deploiement.md).
+Mise en production : [`docs/deploiement.md`](./docs/deploiement.md). La plateforme (serveur, frontal, forge,
+sauvegardes) est décrite dans le dépôt [`plateforme`](#).
 
 Front et API partagent **une seule origine** : pas de CORS, cookie de session `SameSite=Strict`.
 
@@ -97,9 +101,11 @@ Invariants garantis par la base : stop ≠ entrée, quantité > 0, frais ≥ 0, 
 - **Pourquoi** : une seule instance d'API ; déploiement en une commande.
 - **À revoir** si l'API passe à plusieurs instances (migration en tâche dédiée).
 
+### ADR-008 — (déplacée)
 
-- **Contexte** : GitLab demande 8 vCPU / 16 Go pour une installation sur une seule machine (base officielle).
-  et ne jamais accéder au socket Docker de l'hôte. Détails à l'itération 5.
+Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de l'application : ces décisions
+(anciennes ADR-008, 010 à 013) vivent désormais dans
+[`plateforme/architecture.md`](#).
 
 ### ADR-009 — Bilan IA via un serveur MCP (itération 4)
 
@@ -107,27 +113,12 @@ Invariants garantis par la base : stop ≠ entrée, quantité > 0, frais ≥ 0, 
   authentifié par jeton dédié, connecté à Claude comme connecteur personnalisé.
 - **Pourquoi** : bilan conversationnel sans coût d'API ni copier-coller ; données non modifiables par l'IA.
 
+### ADR-010 — Déploiement sur la plateforme
 
-- **Conséquences** : sauvegardes hors site chez un second fournisseur (règle 3-2-1) pour quelques centimes ;
-
-
-- **Dumps en flux** via `--stdin-from-command` : si le dump échoue, aucun instantané n'est enregistré.
-  Un simple pipe enregistrait un fichier vide qui devenait « latest » (constaté en test).
-
-### ADR-012 — Caddy frontal partagé + Caddy applicatif
-
-- **Décision** : un Caddy `edge` termine le TLS pour tous les domaines du serveur et route par nom d'hôte ;
-  le conteneur `web` garde son propre Caddy (statique, CSP, routage `/api`).
-  ajouter un bloc dans `deploy/Caddyfile`.
-- **IP client** : `edge` ne fait confiance à aucun en-tête entrant (il réécrit `X-Forwarded-For`) ; `web` fait
-  confiance aux plages privées (le frontal). L'API (`TRUST_PROXY=true`) voit donc l'IP réelle, non falsifiable,
-  pour la limitation des tentatives de connexion.
-
-### ADR-013 — Debian 13 comme système hôte
-
-- **Décision** : Debian 13.
-  priment. Ubuntu 26.04 est encore jeune et change beaucoup de briques à la fois (`sudo-rs`, outils de base
-  réécrits en Rust, noyau 7.0, avec des ralentissements de PostgreSQL signalés sans huge pages) ; Debian 13 est
-  éprouvée, minimale, sans snap, et prise en charge officiellement par Docker.
-- **Conséquences** : sécurité assurée jusqu'en août 2028 (LTS jusqu'en juin 2030), contre 2031 pour Ubuntu ;
-  la mise à niveau vers Debian 14 est une opération courante sur un hôte qui ne fait tourner que des conteneurs.
+- **Décision** : l'app ne contient que ce qui lui appartient (images, `compose.prod.yml`, base) et se branche
+  sur la plateforme via son contrat : service `web` sur le réseau partagé `edge` (alias `journal-trading-web`),
+  site Caddy et hooks de sauvegarde écrits par `deploy/register.sh`.
+- **Sauvegarde** : `deploy/backup.dump` (pg_dump au format custom sur stdout) et `deploy/.env` (secrets) ;
+  restauration par `deploy/restore-db.sh`, atomique, API arrêtée pendant l'opération.
+- **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
+  démarrée (réseau `edge`). En local, `compose.yml` reste autonome.

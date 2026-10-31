@@ -20,23 +20,23 @@ Mono-utilisateur, mais exposé sur Internet : la sécurité est traitée comme p
 
 ## 2. Stack
 
-| Couche      | Choix                                                      |
-| ----------- | ---------------------------------------------------------- |
-| Langage     | TypeScript strict partout (Node 22+)                       |
-| Monorepo    | pnpm workspaces                                            |
-| Front       | Nuxt 4 (Vue 3), mode SPA, build statique                   |
-| API         | Fastify 5 + `fastify-type-provider-zod` (validation Zod 4) |
-| Base        | PostgreSQL 16 + Drizzle ORM (migrations SQL `drizzle-kit`) |
-| Auth        | Sessions en base, cookie httpOnly, Argon2id                |
-| Tests       | Vitest (unitaires + intégration API sur vraie base)        |
-| Conteneurs  | Docker Compose ; Caddy sert le front et route `/api`       |
+| Couche      | Choix                                                                |
+| ----------- | -------------------------------------------------------------------- |
+| Langage     | TypeScript strict partout (Node 22+)                                 |
+| Monorepo    | pnpm workspaces                                                      |
+| Front       | Nuxt 4 (Vue 3), mode SPA, build statique                             |
+| API         | Fastify 5 + `fastify-type-provider-zod` (validation Zod 4)           |
+| Base        | PostgreSQL 16 + Drizzle ORM (migrations SQL `drizzle-kit`)           |
+| Auth        | Sessions en base, cookie httpOnly, Argon2id                          |
+| Tests       | Vitest (unitaires + intégration API sur vraie base)                  |
+| Conteneurs  | Docker Compose ; Caddy sert le front et route `/api`                 |
 
 Avant d'ajouter une dépendance : vérifier qu'aucune brique existante ne couvre le besoin et le justifier dans `architecture.md`.
 
 ## 3. Arborescence
 
 ```
-trading-journal/
+journal-trading/
 ├── apps/
 │   ├── api/                      # API Fastify
 │   │   ├── drizzle/              # Migrations SQL générées (versionnées, ne jamais éditer à la main)
@@ -58,15 +58,18 @@ trading-journal/
 │       │   ├── components/
 │       │   ├── utils/            # Client API, helpers (auto-importés)
 │       │   └── assets/css/       # main.css : jetons de design
+│       ├── Caddyfile             # Caddy du conteneur web : statique, CSP, routage /api
 │       └── scripts/csp.mjs       # Génère la CSP (empreintes des scripts inline) au build
 ├── packages/
 │   └── shared/                   # Code partagé front/API : enums, schémas Zod, calculs métier
-├── infra/
-│   ├── caddy/Caddyfile           # Caddy du conteneur web : statique, CSP, routage /api
-├── deploy/
-│   ├── Caddyfile                 # Frontal TLS, routage par domaine
+├── deploy/                       # Branchement sur la plateforme (dépôt plateforme)
+│   ├── compose.prod.yml          # Stack de production : web (réseau edge), api, db
+│   ├── register.sh               # Enregistre le site Caddy et les hooks de sauvegarde
+│   ├── backup.dump               # Hook de sauvegarde : pg_dump sur stdout
+│   ├── restore-db.sh             # Restauration de la base depuis un dump sur stdin
+│   ├── lib.sh                    # Chemins et commande compose communs
 │   └── .env.example              # Variables de production
-├── docs/deploiement.md           # Runbook : mise en production, exploitation, restauration
+├── docs/deploiement.md           # Déploiement de l'app sur serveur, exploitation, restauration
 ├── compose.yml                   # Environnement local (db seule, ou stack complète via profil `app`)
 ├── skills.md                     # Ce fichier
 └── architecture.md               # Décisions d'architecture et modèle de données
@@ -153,24 +156,29 @@ docker compose --profile app up --build
 docker compose --profile app exec api node dist/cli/create-user.js
 ```
 
-Production (détail dans [`docs/deploiement.md`](./docs/deploiement.md)) :
+Production (détail dans [`docs/deploiement.md`](./docs/deploiement.md)) — l'app tourne sur la plateforme
+**serveur**, décrite dans le dépôt [`plateforme`](#) :
 
 ```bash
+# Sur le serveur, dans /srv/apps/journal-trading
 docker compose -f deploy/compose.prod.yml --env-file deploy/.env up -d --build
-sudo infra/backup/backup.sh               # sauvegarde manuelle
-sudo infra/backup/restore.sh list         # instantanés disponibles
+sudo deploy/register.sh                   # après chaque déploiement (idempotent)
 
-# Sur ton poste
-shellcheck -x infra/**/*.sh               # avant tout commit de script
+# Sur ton poste, avant tout commit de script
+shellcheck -x deploy/*.sh deploy/backup.dump
 ```
 
+Règles de déploiement : l'app respecte le contrat de la plateforme (`plateforme/docs/ajouter-une-app.md`) :
+aucun port publié, alias `journal-trading-web` sur le réseau `edge`, base sur le réseau interne `app` ;
+aucun secret dans Git (`deploy/.env`).
 
 ## 6. Feuille de route
 
-| #   | Itération                    | Statut             |
-| --- | ---------------------------- | ------------------ |
-| 1   | Fondations                   | ✅ Terminé         |
-| 2   | MVP journal                  | À faire            |
-| 3   | Tableau de bord              | À faire            |
-| 4   | Serveur MCP (bilan IA)       | À faire            |
-| 6   | Import xStation, CI/CD       | À faire            |
+| #   | Itération                     | Statut             |
+| --- | ----------------------------- | ------------------ |
+| 1   | Fondations                    | ✅ Terminé         |
+| 2   | MVP journal                   | À faire            |
+| 3   | Tableau de bord               | À faire            |
+| 4   | Serveur MCP (bilan IA)        | À faire            |
+| 5   | Hébergement (plateforme) | 🟡 Prêt à déployer |
+| 6   | Import xStation, CI/CD        | À faire            |
