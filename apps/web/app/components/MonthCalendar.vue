@@ -21,14 +21,15 @@ const cells = computed(() => monthGrid(month.value))
 const days = computed(() => byDate(month.value))
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const
 
-/** Teinte proportionnelle au résultat, plafonnée à ±3R ; 24 % au plus : --gain et --loss sont clairs, le chiffre doit tenir 4,5:1. */
+/** Teinte proportionnelle au résultat, plafonnée à ±3R ; 8 % au plus pour que le chiffre tienne 4,5:1, le contour marque le signe. */
 function tint(day: DayListItem | undefined): Record<string, string> {
   if (!day || day.summary.closedCount === 0) return {}
   const r = day.summary.totalR
   const strength = Math.min(Math.abs(r) / 3, 1)
   const color = r >= 0 ? 'var(--gain)' : 'var(--loss)'
   return {
-    '--cell-bg': `color-mix(in srgb, ${color} ${Math.round(10 + strength * 14)}%, transparent)`,
+    '--cell-bg': `color-mix(in srgb, ${color} ${Math.round(4 + strength * 4)}%, transparent)`,
+    '--cell-rim': `color-mix(in srgb, ${color} ${Math.round(35 + strength * 45)}%, transparent)`,
   }
 }
 
@@ -240,7 +241,7 @@ const monthStats = computed(() => {
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.1;
-  border: 1px solid transparent;
+  border: 1px solid var(--cell-rim, transparent);
 }
 .cell:hover {
   border-color: var(--border);
@@ -252,7 +253,7 @@ const monthStats = computed(() => {
 .cell.outside {
   opacity: 0.35;
 }
-.cell.weekend:not(.traded) {
+.cell.weekend:not(.traded, .selected) {
   color: var(--text-muted);
 }
 .cell.today {
