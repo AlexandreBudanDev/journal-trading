@@ -63,6 +63,14 @@ describe('création de compte', () => {
   })
 })
 
+describe('cache HTTP', () => {
+  it('interdit la mise en cache des réponses, y compris en erreur', async () => {
+    const response = await ctx.app.inject({ method: 'GET', url: '/api/auth/me' })
+    expect(response.statusCode).toBe(401)
+    expect(response.headers['cache-control']).toBe('no-store')
+  })
+})
+
 describe('POST /api/auth/login', () => {
   it('ouvre une session avec un cookie httpOnly SameSite=Strict', async () => {
     const response = await login()
