@@ -123,6 +123,14 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
 
+### ADR-012 — Intégration continue sur GitHub Actions
+
+- **Décision** : un seul workflow (`.github/workflows/ci.yml`) sur chaque PR et chaque push vers `main` et
+  `develop` : format, lint, typage, tests sur un vrai Postgres 16, build, shellcheck. Mêmes commandes qu'en local.
+- **Sécurité** : jeton en lecture seule, aucun secret, identifiants Postgres jetables, actions épinglées
+  par empreinte de commit.
+- **Conséquence** : pas de déploiement automatique pour l'instant ; il attend la mise en ligne sur serveur.
+
 ### ADR-011 — API du journal : cohérence partagée, métriques à la lecture, isolation
 
 - **Cohérence d'un trade** (stop du côté perdant, objectif du côté gagnant, sortie complète, sortie après
