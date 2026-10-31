@@ -122,3 +122,12 @@ Invariants garantis par la base : stop ≠ entrée, quantité > 0, frais ≥ 0, 
 - **IP client** : `edge` ne fait confiance à aucun en-tête entrant (il réécrit `X-Forwarded-For`) ; `web` fait
   confiance aux plages privées (le frontal). L'API (`TRUST_PROXY=true`) voit donc l'IP réelle, non falsifiable,
   pour la limitation des tentatives de connexion.
+
+### ADR-013 — Debian 13 comme système hôte
+
+- **Décision** : Debian 13.
+  priment. Ubuntu 26.04 est encore jeune et change beaucoup de briques à la fois (`sudo-rs`, outils de base
+  réécrits en Rust, noyau 7.0, avec des ralentissements de PostgreSQL signalés sans huge pages) ; Debian 13 est
+  éprouvée, minimale, sans snap, et prise en charge officiellement par Docker.
+- **Conséquences** : sécurité assurée jusqu'en août 2028 (LTS jusqu'en juin 2030), contre 2031 pour Ubuntu ;
+  la mise à niveau vers Debian 14 est une opération courante sur un hôte qui ne fait tourner que des conteneurs.
