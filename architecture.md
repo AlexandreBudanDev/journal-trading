@@ -129,16 +129,15 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 ### ADR-015 — Verre liquide et police Plus Jakarta Sans
 
 - **Fond noir** : [rubans 3D d'Andrew Kliatskyi sur Unsplash](https://unsplash.com/photos/curved-black-ribbons-with-highlights-7og8GybWcZw), licence Unsplash (gratuite, crédit non obligatoire), choisi après essai de huit rendus derrière l'app. Hébergé avec l'app, en 4K (3840 × 2160, WebP haute qualité avec micro-bruit) : sur une image à 83 % sombre, une compression forte se voit en escaliers et en pavés. Thème sombre partout, texte clair.
-- **Verre brun** : lames brun chaud, façon bureau, denses pour se détacher du noir, flou faible et
-  saturation forte pour laisser voir le fond, reflets sur les bords, lumière interne, champs creusés. Accent ambre. Pas de réfraction : le filtre SVG en `backdrop-filter` n'a pas résolu les
-  bandes sombres au survol. Sur écran large, cartes et tuiles affichent un fond déjà flouté (`fond-rubans-flou.webp`,
+- **Verre brun** : lames brun chaud, façon bureau, denses pour se détacher du noir, flou modéré pour laisser deviner le fond, reflets sur les bords, lumière interne, champs creusés. Accent ambre. Pas de réfraction : le filtre SVG en `backdrop-filter` n'a pas résolu les
+  bandes sombres au survol. Là où l'on survole, cartes et tuiles affichent un fond déjà flouté (`fond-rubans-flou.webp`,
   `background-attachment: fixed`) : plusieurs `backdrop-filter` voisins étendent la zone redessinée de l'un à l'autre,
   et Chromium coupe le flou d'une carte à la limite de cette zone. Seule la barre, sous laquelle le contenu défile,
-  garde le flou en direct ; le mobile aussi, rien ne s'y survole. Ombre des cartes limitée pour ne pas passer sous la barre. Le fond déjà flouté est l'image floutée, la teinte vient de `--surface`.
+  garde le flou en direct ; les écrans tactiles aussi, rien ne s'y survole. Le critère est donc le survol, pas la largeur. Ombre des cartes limitée pour ne pas passer sous la barre. Le fond déjà flouté est l'image floutée, la teinte vient de `--surface`.
 - **Plus Jakarta Sans** (`@fontsource-variable/plus-jakarta-sans`, licence OFL) : choisie sur planche comparative, chiffres
   alignés vérifiés (DM Sans écartée pour cela). La police système varie trop d'un poste à l'autre. Hébergée avec
   l'app : pas d'appel externe, CSP inchangée. Texte courant en graisse 500 pour bien ressortir sur le verre.
-- **Boutons** : goutte ambre pour l'action principale, couleur opposée au bleu du fond et distincte des gains et des pertes, goutte claire pour le reste ; même forme que
+- **Boutons** : goutte ambre pour l'action principale, seule couleur vive sur le noir et le brun, distincte des gains et des pertes, goutte claire pour le reste ; même forme que
   les champs. Retenus sur planche comparative.
 - **Plan** : analyse à gauche, cadre chiffré à droite (limites, énergie, état d'esprit), via `side` sur `DayField`.
 

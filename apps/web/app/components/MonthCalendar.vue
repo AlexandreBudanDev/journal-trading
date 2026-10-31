@@ -21,14 +21,14 @@ const cells = computed(() => monthGrid(month.value))
 const days = computed(() => byDate(month.value))
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const
 
-/** Teinte proportionnelle au résultat, plafonnée à ±3R pour rester lisible. */
+/** Teinte proportionnelle au résultat, plafonnée à ±3R ; 24 % au plus : --gain et --loss sont clairs, le chiffre doit tenir 4,5:1. */
 function tint(day: DayListItem | undefined): Record<string, string> {
   if (!day || day.summary.closedCount === 0) return {}
   const r = day.summary.totalR
   const strength = Math.min(Math.abs(r) / 3, 1)
   const color = r >= 0 ? 'var(--gain)' : 'var(--loss)'
   return {
-    '--cell-bg': `color-mix(in srgb, ${color} ${Math.round(12 + strength * 38)}%, transparent)`,
+    '--cell-bg': `color-mix(in srgb, ${color} ${Math.round(10 + strength * 14)}%, transparent)`,
   }
 }
 

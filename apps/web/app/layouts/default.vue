@@ -13,7 +13,7 @@ const navigation = computed(() => [
 
 <template>
   <div class="shell">
-    <header class="topbar glass">
+    <header class="topbar glass glass-live">
       <NuxtLink to="/" class="brand">Journal<span>.</span></NuxtLink>
       <nav aria-label="Navigation principale">
         <NuxtLink

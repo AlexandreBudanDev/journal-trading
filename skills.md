@@ -130,7 +130,7 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Texte : 15 px en courant, 13 px au minimum, tailles en `rem`.
 - Espacements : grille de 4 px, jetons `--space-*`. Retrait des cartes `--card-padding` (24 px, 16 px sur mobile), 24 px
   entre les sections, 16 px entre les tuiles. Contrôles `--control` (44 px) et `--control-sm` (34 px).
-- Style verre liquide (ADR-014, ADR-015), police Plus Jakarta Sans : classe `.glass` ou `.card` pour une surface (fond déjà flouté, pas de `backdrop-filter` en plus sur écran large) ; `--accent` pour le texte et les contours,
+- Style verre brun (ADR-014, ADR-015), police Plus Jakarta Sans : classe `.glass` ou `.card` pour une surface (fond déjà flouté là où l'on survole ; `.glass-live` garde le vrai flou, pour une surface sous laquelle le contenu défile) ; `--accent` pour le texte et les contours,
   `--accent-fill` pour les aplats. Thème sombre : verre brun sur fond noir, texte clair partout. Toute nouvelle couleur doit tenir 4,5:1 sur le verre,
   au-dessus de la zone la plus claire du verre.
 

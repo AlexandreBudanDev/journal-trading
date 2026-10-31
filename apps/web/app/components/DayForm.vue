@@ -188,9 +188,9 @@ async function onSubmit(): Promise<void> {
 .side-panel {
   padding: var(--space-5);
   background: var(--surface-2);
-  border: 1px solid rgb(255 255 255 / 0.42);
+  border: 1px solid var(--glass-rim);
   border-radius: 16px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+  box-shadow: var(--drop-edge);
 }
 .side-panel .form-grid {
   grid-template-columns: minmax(0, 1fr);
