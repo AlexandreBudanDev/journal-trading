@@ -80,6 +80,7 @@ nav {
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   text-decoration: none;
+  font-weight: 600;
   white-space: nowrap;
 }
 .nav-link:hover {
@@ -98,7 +99,8 @@ nav {
 }
 .email {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 .content {
   width: 100%;
@@ -119,12 +121,13 @@ nav {
   nav {
     order: 3;
     width: 100%;
+    gap: 0;
     justify-content: space-between;
   }
   /* Les quatre liens tiennent sur 390 px, sans défilement caché. */
   .nav-link {
     padding: 0 var(--space-2);
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
   .email {
     display: none;
@@ -132,7 +135,7 @@ nav {
   .account .btn {
     height: var(--control-sm);
     padding: 0 var(--space-3);
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
   .content {
     padding: var(--space-4);

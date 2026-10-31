@@ -531,7 +531,7 @@ onMounted(() => dialog.value?.showModal())
 
 <style scoped>
 .label-like {
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   color: var(--text-muted);
 }
 .preview {
@@ -541,7 +541,7 @@ onMounted(() => dialog.value?.showModal())
   padding: var(--space-3) var(--space-4);
   background: var(--surface-2);
   border-radius: var(--radius-sm);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: var(--text-muted);
 }
 .preview strong {

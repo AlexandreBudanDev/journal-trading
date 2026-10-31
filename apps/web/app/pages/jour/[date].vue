@@ -71,6 +71,7 @@ const planFields: DayField[] = [
     key: 'economicEvents',
     label: 'Annonces économiques',
     type: 'text',
+    span: true,
     placeholder: '14:30 PIB US',
   },
   {
@@ -80,10 +81,16 @@ const planFields: DayField[] = [
     span: true,
     placeholder: 'Si cassure de 7515 avec volume → achat, stop sous 7505',
   },
-  { key: 'maxDailyLoss', label: 'Perte max du jour (€)', type: 'number' },
-  { key: 'maxTrades', label: 'Nombre max de trades', type: 'number' },
-  { key: 'energyLevel', label: 'Énergie (1 à 5)', type: 'energy' },
-  { key: 'mindset', label: 'État d’esprit', type: 'text', placeholder: 'Reposé, concentré' },
+  { key: 'maxDailyLoss', label: 'Perte max du jour (€)', type: 'number', side: true },
+  { key: 'maxTrades', label: 'Nombre max de trades', type: 'number', side: true },
+  { key: 'energyLevel', label: 'Énergie (1 à 5)', type: 'energy', side: true },
+  {
+    key: 'mindset',
+    label: 'État d’esprit',
+    type: 'text',
+    side: true,
+    placeholder: 'Reposé, concentré',
+  },
 ]
 
 // Plan rempli : replié par défaut pour laisser les trades en haut de page pendant la séance.
@@ -104,21 +111,31 @@ function onPlanSaved(updated: DayView): void {
 }
 
 const reviewFields: DayField[] = [
-  { key: 'reviewWentWell', label: 'Ce qui a bien marché', type: 'textarea' },
+  {
+    key: 'reviewWentWell',
+    label: 'Ce qui a bien marché',
+    type: 'textarea',
+    placeholder: 'Une décision à refaire demain',
+  },
   {
     key: 'reviewMainMistake',
     label: 'Erreur principale',
     type: 'textarea',
-    hint: 'Une seule, pour qu’elle reste actionnable.',
+    placeholder: 'Une seule, pour qu’elle reste actionnable',
   },
-  { key: 'reviewRuleTomorrow', label: 'Règle pour demain', type: 'textarea' },
+  {
+    key: 'reviewRuleTomorrow',
+    label: 'Règle pour demain',
+    type: 'textarea',
+    placeholder: 'Une règle simple à appliquer',
+  },
 ]
 </script>
 
 <template>
   <div class="day-layout">
     <header class="page-header day-header">
-      <div>
+      <div class="day-title">
         <h1 class="capitalize-first">{{ formatLongDate(sessionDate) }}</h1>
         <span v-if="isToday" class="badge">Aujourd’hui</span>
       </div>
@@ -186,6 +203,7 @@ const reviewFields: DayField[] = [
             :session-date="sessionDate"
             :view="view"
             :fields="planFields"
+            side-title="Cadre de la séance"
             submit-label="Enregistrer le plan"
             @saved="onPlanSaved"
           />
@@ -255,6 +273,12 @@ const reviewFields: DayField[] = [
 }
 .day-header {
   grid-area: header;
+}
+.day-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
 }
 .day-aside {
   grid-area: aside;
