@@ -1,12 +1,14 @@
 <script setup lang="ts">
 const { user, logout } = useAuth()
 
-const navigation = [
-  { to: '/', label: 'Aujourd’hui' },
-  { to: '/journal', label: 'Journal' },
-  { to: '/stats', label: 'Statistiques' },
-  { to: '/settings', label: 'Réglages' },
-] as const
+const route = useRoute()
+const navigation = computed(() => [
+  // « Aujourd'hui » reste actif sur toute page de séance, quel que soit le jour affiché.
+  { to: `/jour/${todayIso()}`, label: 'Aujourd’hui', active: route.path.startsWith('/jour/') },
+  { to: '/journal', label: 'Journal', active: route.path === '/journal' },
+  { to: '/stats', label: 'Statistiques', active: route.path === '/stats' },
+  { to: '/settings', label: 'Réglages', active: route.path === '/settings' },
+])
 </script>
 
 <template>
@@ -14,7 +16,14 @@ const navigation = [
     <header class="topbar">
       <NuxtLink to="/" class="brand">Journal<span>.</span></NuxtLink>
       <nav aria-label="Navigation principale">
-        <NuxtLink v-for="item in navigation" :key="item.to" :to="item.to" class="nav-link">
+        <NuxtLink
+          v-for="item in navigation"
+          :key="item.label"
+          :to="item.to"
+          class="nav-link"
+          :class="{ active: item.active }"
+          :aria-current="item.active ? 'page' : undefined"
+        >
           {{ item.label }}
         </NuxtLink>
       </nav>
@@ -74,7 +83,7 @@ nav {
   background: var(--surface-2);
   color: var(--text);
 }
-.nav-link.router-link-exact-active {
+.nav-link.active {
   background: var(--surface-2);
   color: var(--text);
 }

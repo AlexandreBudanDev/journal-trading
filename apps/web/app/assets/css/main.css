@@ -134,3 +134,210 @@ a {
   color: var(--text);
   font-size: 0.9rem;
 }
+
+/* ---- Mise en page des pages ---------------------------------------------------------------- */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+.page-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.stack {
+  display: grid;
+  /* minmax(0, 1fr) : un tableau large défile dans sa carte au lieu d'élargir la page (mobile). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+.section-title h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.muted {
+  color: var(--text-muted);
+}
+.hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+/* Majuscule initiale seulement (« Samedi 31 octobre ») : text-transform capitalize mettrait le mois en majuscule. */
+.capitalize-first {
+  display: inline-block;
+}
+.capitalize-first::first-letter {
+  text-transform: uppercase;
+}
+
+/* ---- Formulaires ---------------------------------------------------------------------------- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+.form-grid .span-all {
+  grid-column: 1 / -1;
+}
+textarea.input {
+  min-height: 72px;
+  resize: vertical;
+}
+select.input {
+  appearance: auto;
+}
+.field-error {
+  font-size: 0.8rem;
+  color: var(--loss);
+}
+.input[aria-invalid='true'] {
+  border-color: var(--loss);
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.segmented {
+  display: inline-flex;
+  justify-self: start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.segmented button {
+  padding: 8px var(--space-4);
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* ---- Boutons supplémentaires ------------------------------------------------------------------ */
+.btn-sm {
+  padding: 6px var(--space-3);
+  font-size: 0.85rem;
+}
+.btn-danger {
+  background: transparent;
+  color: var(--loss);
+  border-color: color-mix(in srgb, var(--loss) 50%, transparent);
+}
+.btn-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+}
+
+/* ---- Tableaux --------------------------------------------------------------------------------- */
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 calc(-1 * var(--space-2));
+}
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+table.data th,
+table.data td {
+  padding: 10px var(--space-2);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+table.data th {
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+table.data td.num,
+table.data th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+table.data tbody tr:hover {
+  background: var(--surface-2);
+}
+table.data tr.clickable {
+  cursor: pointer;
+}
+
+/* ---- Pastilles --------------------------------------------------------------------------------- */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.badge-gain {
+  color: var(--gain);
+  border-color: color-mix(in srgb, var(--gain) 40%, transparent);
+}
+.badge-loss {
+  color: var(--loss);
+  border-color: color-mix(in srgb, var(--loss) 40%, transparent);
+}
+.badge-warn {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+}
+
+/* ---- Fenêtre modale (élément <dialog> natif : focus et Échap gérés par le navigateur) --------- */
+dialog.modal {
+  width: min(720px, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+dialog.modal::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.modal-body {
+  padding: var(--space-6);
+}
+.modal-body h2 {
+  margin: 0 0 var(--space-4);
+  font-size: 1.15rem;
+}
+fieldset.group {
+  border: 0;
+  padding: 0;
+  margin: 0 0 var(--space-6);
+}
+fieldset.group legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

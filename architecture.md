@@ -122,3 +122,19 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
   restauration par `deploy/restore-db.sh`, atomique, API arrêtée pendant l'opération.
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
+
+### ADR-011 — API du journal : cohérence partagée, métriques à la lecture, isolation
+
+- **Cohérence d'un trade** (stop du côté perdant, objectif du côté gagnant, sortie complète, sortie après
+  l'entrée) : une seule fonction, `tradeConsistencyIssues` dans `@tj/shared`, appliquée par le formulaire avant
+  envoi et par l'API. En mise à jour partielle, l'API la vérifie sur **l'état fusionné** (un correctif valide
+  isolément peut rendre le trade incohérent, ex. inverser le sens sans déplacer le stop).
+- **Métriques** (risque, R, résultat, résumé de séance, respect des limites du plan) calculées à chaque lecture
+  depuis `@tj/shared` (ADR-002), jamais stockées.
+- **Isolation** : chaque requête filtre par utilisateur ; un trade ne peut référencer que les actifs, setups et
+  émotions de son utilisateur (sinon 400 « inconnu ») ; un trade d'un autre utilisateur répond 404.
+- **Authentification avant validation** (`onRequest`) : un visiteur anonyme reçoit 401, jamais le détail des
+  règles de validation.
+- **Ergonomie défensive** : aucun actif n'est présélectionné quand plusieurs existent, et la valeur du point
+  s'affiche dans l'aperçu du risque. Constaté en test : une présélection alphabétique choisissait EURUSD
+  (1 point = 100 000 €) et affichait un risque de 1,5 M€ sans que rien ne le signale.

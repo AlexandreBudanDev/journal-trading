@@ -40,7 +40,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/me',
     {
-      preHandler: app.requireAuth,
+      onRequest: app.requireAuth,
       schema: { response: { 200: z.object({ user: publicUserSchema }) } },
     },
     async (request) => ({ user: currentUser(request) }),

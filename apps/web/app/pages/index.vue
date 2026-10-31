@@ -1,11 +1,8 @@
 <script setup lang="ts">
-useHead({ title: 'Aujourd’hui · Journal de trading' })
+// L'accueil est la séance du jour.
+await navigateTo(`/jour/${todayIso()}`, { replace: true })
 </script>
 
 <template>
-  <ComingSoon
-    title="Aujourd’hui"
-    description="Plan du jour, trades de la séance et bilan, sur un seul écran."
-    iteration="Itération 2 — MVP journal"
-  />
+  <div />
 </template>
