@@ -9,14 +9,16 @@ s'ajoute ici (format court : contexte → décision → conséquences).
                  Navigateur (PC / mobile)
                           │ HTTPS
                           ▼
-│  Caddy  (TLS Let's Encrypt, en-têtes, CSP)        │
-│   ├── /          → fichiers statiques Nuxt (SPA)  │
-│   └── /api/*     → api:3001                       │
-│                                                   │
-│  API Fastify ──── PostgreSQL 16 (volume Docker)   │
-│   └── (itération 4) serveur MCP ◄── Claude        │
-└───────────────────────────────────────────────────┘
+│  edge (Caddy, TLS Let's Encrypt, HSTS)            │
+│   ├── journal.<domaine> → web (Caddy, CSP)        │
+│   │        ├── /        → fichiers statiques Nuxt │
+│   │        └── /api/*   → api:3001 ── PostgreSQL  │
+│  (itération 4) serveur MCP dans l'API ◄── Claude  │
+└──────────────────────────────────────┼────────────┘
+                                       ▼
 ```
+
+Procédure de mise en production : [`docs/deploiement.md`](./docs/deploiement.md).
 
 Front et API partagent **une seule origine** : pas de CORS, cookie de session `SameSite=Strict`.
 
@@ -104,3 +106,19 @@ Invariants garantis par la base : stop ≠ entrée, quantité > 0, frais ≥ 0, 
 - **Décision** : l'API exposera un serveur MCP en lecture seule (journées, trades, statistiques),
   authentifié par jeton dédié, connecté à Claude comme connecteur personnalisé.
 - **Pourquoi** : bilan conversationnel sans coût d'API ni copier-coller ; données non modifiables par l'IA.
+
+
+- **Conséquences** : sauvegardes hors site chez un second fournisseur (règle 3-2-1) pour quelques centimes ;
+
+
+- **Dumps en flux** via `--stdin-from-command` : si le dump échoue, aucun instantané n'est enregistré.
+  Un simple pipe enregistrait un fichier vide qui devenait « latest » (constaté en test).
+
+### ADR-012 — Caddy frontal partagé + Caddy applicatif
+
+- **Décision** : un Caddy `edge` termine le TLS pour tous les domaines du serveur et route par nom d'hôte ;
+  le conteneur `web` garde son propre Caddy (statique, CSP, routage `/api`).
+  ajouter un bloc dans `deploy/Caddyfile`.
+- **IP client** : `edge` ne fait confiance à aucun en-tête entrant (il réécrit `X-Forwarded-For`) ; `web` fait
+  confiance aux plages privées (le frontal). L'API (`TRUST_PROXY=true`) voit donc l'IP réelle, non falsifiable,
+  pour la limitation des tentatives de connexion.

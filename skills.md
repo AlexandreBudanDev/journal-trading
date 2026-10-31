@@ -61,7 +61,12 @@ trading-journal/
 │       └── scripts/csp.mjs       # Génère la CSP (empreintes des scripts inline) au build
 ├── packages/
 │   └── shared/                   # Code partagé front/API : enums, schémas Zod, calculs métier
-├── infra/caddy/Caddyfile         # Reverse proxy + en-têtes de sécurité
+├── infra/
+│   ├── caddy/Caddyfile           # Caddy du conteneur web : statique, CSP, routage /api
+├── deploy/
+│   ├── Caddyfile                 # Frontal TLS, routage par domaine
+│   └── .env.example              # Variables de production
+├── docs/deploiement.md           # Runbook : mise en production, exploitation, restauration
 ├── compose.yml                   # Environnement local (db seule, ou stack complète via profil `app`)
 ├── skills.md                     # Ce fichier
 └── architecture.md               # Décisions d'architecture et modèle de données
@@ -148,13 +153,24 @@ docker compose --profile app up --build
 docker compose --profile app exec api node dist/cli/create-user.js
 ```
 
+Production (détail dans [`docs/deploiement.md`](./docs/deploiement.md)) :
+
+```bash
+docker compose -f deploy/compose.prod.yml --env-file deploy/.env up -d --build
+sudo infra/backup/backup.sh               # sauvegarde manuelle
+sudo infra/backup/restore.sh list         # instantanés disponibles
+
+# Sur ton poste
+shellcheck -x infra/**/*.sh               # avant tout commit de script
+```
+
 
 ## 6. Feuille de route
 
-| #   | Itération              | Statut     |
-| --- | ---------------------- | ---------- |
-| 1   | Fondations             | ✅ Terminé |
-| 2   | MVP journal            | À faire    |
-| 3   | Tableau de bord        | À faire    |
-| 4   | Serveur MCP (bilan IA) | À faire    |
-| 6   | Import xStation, CI/CD | À faire    |
+| #   | Itération                    | Statut             |
+| --- | ---------------------------- | ------------------ |
+| 1   | Fondations                   | ✅ Terminé         |
+| 2   | MVP journal                  | À faire            |
+| 3   | Tableau de bord              | À faire            |
+| 4   | Serveur MCP (bilan IA)       | À faire            |
+| 6   | Import xStation, CI/CD       | À faire            |
