@@ -5,6 +5,8 @@ import {
   journalPageSchema,
   journalQuerySchema,
   sessionDateSchema,
+  statisticsQuerySchema,
+  statisticsSchema,
   tradeInputSchema,
   tradeSchema,
   tradeUpdateSchema,
@@ -47,6 +49,12 @@ export const journalRoutes =
       '/journal',
       { schema: { querystring: journalQuerySchema, response: { 200: journalPageSchema } } },
       (request) => service.journal(currentUser(request).id, request.query),
+    )
+
+    app.get(
+      '/stats',
+      { schema: { querystring: statisticsQuerySchema, response: { 200: statisticsSchema } } },
+      (request) => service.statistics(currentUser(request).id, request.query),
     )
 
     const dateParams = z.object({ date: sessionDateSchema })

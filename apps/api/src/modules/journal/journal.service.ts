@@ -1,5 +1,6 @@
 import {
   ACCOUNT_CURRENCY,
+  computeStatistics,
   computeTradeMetrics,
   summarizeDay,
   summarizePerformance,
@@ -13,6 +14,8 @@ import {
   type JournalFilters,
   type JournalPage,
   type JournalQuery,
+  type Statistics,
+  type StatisticsQuery,
   type Trade,
   type TradeInput,
   type TradeUpdate,
@@ -155,13 +158,13 @@ export class JournalService {
   }
 
   /**
-   * Page Journal. Filtrer par actif ou par setup répond à « que me rapporte-t-il ? » : le résultat
-   * d'une séance ne porte donc que sur ses trades retenus. Les limites, elles, restent celles de la
-   * séance entière : elles jugent la journée, pas une sélection. Tout est calculé ici et non en SQL,
-   * car les métriques ne sont pas stockées ; l'historique d'un trader reste de quelques milliers de lignes.
+   * Séances et trades retenus par les filtres, des pages Journal et Statistiques. Filtrer par actif
+   * ou par setup répond à « que me rapporte-t-il ? » : le résultat d'une séance ne porte donc que sur
+   * ses trades retenus. Les limites, elles, restent celles de la séance entière : elles jugent la
+   * journée, pas une sélection. Tout est calculé ici et non en SQL, car les métriques ne sont pas
+   * stockées ; l'historique d'un trader reste de quelques milliers de lignes.
    */
-  async journal(userId: string, query: JournalQuery): Promise<JournalPage> {
-    const { page, pageSize, ...filters } = query
+  private async selectDays(userId: string, filters: JournalFilters) {
     const from = filters.from ?? FIRST_DAY
     const to = filters.to ?? LAST_DAY
     if (from > to) throw new ValidationError('La date de début doit précéder la date de fin.')
@@ -179,7 +182,7 @@ export class JournalService {
       filters.plan,
     )
 
-    const entries = days
+    return days
       .map((day) => {
         const all = tradesByDate.get(day.sessionDate) ?? []
         const kept = narrowed ? all.filter((trade) => matchesTradeFilters(trade, filters)) : all
@@ -196,6 +199,11 @@ export class JournalService {
         ({ item, kept }) => (!narrowed || kept.length > 0) && matchesDayFilters(item, filters),
       )
       .reverse()
+  }
+
+  async journal(userId: string, query: JournalQuery): Promise<JournalPage> {
+    const { page, pageSize, ...filters } = query
+    const entries = await this.selectDays(userId, filters)
 
     const kept = entries.flatMap((entry) => entry.kept)
     const closed = kept.flatMap(({ metrics: { rMultiple, netPnl } }) =>
@@ -220,6 +228,15 @@ export class JournalService {
         expectancyR,
       },
     }
+  }
+
+  async statistics(userId: string, query: StatisticsQuery): Promise<Statistics> {
+    const { timeZone, ...filters } = query
+    const entries = await this.selectDays(userId, filters)
+    return computeStatistics(
+      entries.flatMap((entry) => entry.kept),
+      { timeZone },
+    )
   }
 
   // 2. Trades -------------------------------------------------------------------------------------
