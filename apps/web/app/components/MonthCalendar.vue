@@ -305,4 +305,22 @@ const monthStats = computed(() => {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+/* Desktop : plus compact, pour tenir dans la fenêtre avec les sessions. */
+@media (min-width: 1100px) {
+  .calendar {
+    padding: var(--space-4);
+  }
+  .cal-header {
+    margin-bottom: var(--space-2);
+  }
+  .weekdays span {
+    padding-bottom: var(--space-1);
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+  }
+}
 </style>

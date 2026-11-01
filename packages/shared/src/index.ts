@@ -1,6 +1,7 @@
 export * from './trading/enums.js'
 export * from './trading/metrics.js'
 export * from './trading/day-summary.js'
+export * from './trading/sessions.js'
 export * from './schemas/auth.js'
 export * from './schemas/errors.js'
 export * from './schemas/referentials.js'

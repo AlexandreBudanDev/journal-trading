@@ -128,16 +128,20 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 
 ### ADR-015 — Verre liquide et police Plus Jakarta Sans
 
+- **Sessions de trading** : l'utilisateur trade des CFD, le module affiche donc les sessions (Tokyo 09:00-18:00, Londres, Paris et New York 08:00-17:00, en heure locale) et non l'ouverture des Bourses actions. Horaires d'usage, sans source officielle unique : Paris suit la session européenne et n'a pas de session propre. Horaires locaux et fuseaux IANA dans `@tj/shared` (`sessions.ts`, testé) : l'Europe et les États-Unis ne changent pas d'heure aux mêmes dates. Une session revient tous les jours, week-end compris : c'est un créneau de la journée, pas une Bourse qui ferme.
+- **Trois vues des sessions** : cadran, horloges et résumé, au choix via un bouton ; le choix reste dans le navigateur (`localStorage`), simple préférence d'affichage. L'activité par heure et le pic sont calculés dans `sessions.ts`.
+- **Colonne de la séance** : à partir de 1100 px, calendrier et sessions tiennent dans la fenêtre et restent fixes (`sticky`). Une fenêtre très basse fait défiler la colonne sur elle-même. Mobile inchangé.
 - **Fond noir** : [rubans 3D d'Andrew Kliatskyi sur Unsplash](https://unsplash.com/photos/curved-black-ribbons-with-highlights-7og8GybWcZw), licence Unsplash (gratuite, crédit non obligatoire), choisi après essai de huit rendus derrière l'app. Hébergé avec l'app, en 4K (3840 × 2160, WebP haute qualité avec micro-bruit) : sur une image à 83 % sombre, une compression forte se voit en escaliers et en pavés. Thème sombre partout, texte clair.
 - **Palette** : noir `#0a0908`, ardoise `#22333b`, brun `#5e503f`, sable `#c6ac8f`, crème `#eae0d5`. Cartes brunes plutôt qu'ardoise pour garder l'esprit bureau : le sable y tombe à 3,6:1, le texte secondaire reste donc crème. Gains, pertes et alertes gardent leurs couleurs.
 - **Verre brun** : lames à 60-78 % d'opacité, assez translucides pour laisser lire les rubans derrière, flou modéré pour laisser deviner le fond, reflets sur les bords, lumière interne, champs creusés. Accent sable. Pas de réfraction : le filtre SVG en `backdrop-filter` n'a pas résolu les
   bandes sombres au survol. Là où l'on survole, cartes et tuiles affichent un fond déjà flouté (`fond-rubans-flou.webp`,
   `background-attachment: fixed`) : plusieurs `backdrop-filter` voisins étendent la zone redessinée de l'un à l'autre,
-  et Chromium coupe le flou d'une carte à la limite de cette zone. Seule la barre, sous laquelle le contenu défile,
+  et Chromium coupe le flou d'une carte à la limite de cette zone. La fenêtre modale suit le même principe, sans flou sur son arrière-plan. Rien ne défile derrière une fenêtre ou une liste ouverte. Seule la barre, sous laquelle le contenu défile,
   garde le flou en direct ; les écrans tactiles aussi, rien ne s'y survole. Le critère est donc le survol, pas la largeur. Ombre des cartes limitée pour ne pas passer sous la barre. Le fond déjà flouté est l'image floutée, la teinte vient de `--surface`.
 - **Plus Jakarta Sans** (`@fontsource-variable/plus-jakarta-sans`, licence OFL) : choisie sur planche comparative, chiffres
   alignés vérifiés (DM Sans écartée pour cela). La police système varie trop d'un poste à l'autre. Hébergée avec
   l'app : pas d'appel externe, CSP inchangée. Texte courant en graisse 500 pour bien ressortir sur le verre.
+- **Listes et heures** : `<select>` conservé et stylé via `appearance: base-select` (Chromium), le clavier et l'accessibilité restent natifs, les autres navigateurs gardent leur liste. Le sélecteur d'heure natif ne se stylise pas : `TimeInput` garde la saisie au clavier et le remplace par un `popover` positionné en CSS, sauf sur écran tactile, où la roue native reste.
 - **Boutons** : goutte sable pour l'action principale, seule couleur claire sur le brun et l'ardoise, distincte des gains et des pertes, goutte claire pour le reste ; même forme que
   les champs. Retenus sur planche comparative.
 - **Plan** : analyse à gauche, cadre chiffré à droite (limites, énergie, état d'esprit), via `side` sur `DayField`.
