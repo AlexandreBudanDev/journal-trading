@@ -108,3 +108,10 @@ export function monthGrid(month: string): CalendarCell[] {
   }
   return cells
 }
+
+/** Délai lisible avant un instant, à la minute supérieure : « 45 min », « 4 h 05 ». */
+export function formatDelay(until: Date, now: Date): string {
+  const minutes = Math.max(Math.ceil((until.getTime() - now.getTime()) / 60_000), 1)
+  if (minutes < 60) return `${minutes} min`
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`
+}

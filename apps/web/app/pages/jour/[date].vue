@@ -169,6 +169,7 @@ const reviewFields: DayField[] = [
 
     <aside id="day-calendar" class="day-aside" :class="{ open: showCalendar }">
       <MonthCalendar :selected="sessionDate" />
+      <TradingSessions />
     </aside>
 
     <section class="day-main">
@@ -282,9 +283,16 @@ const reviewFields: DayField[] = [
 }
 .day-aside {
   grid-area: aside;
+  display: grid;
+  gap: var(--space-3);
   position: sticky;
   /* Barre flottante + son décalage + le même espace qu'entre les cartes. */
   top: 100px;
+  /* Reste fixe et tient dans la fenêtre ; sur un écran très bas, elle défile sur elle-même plutôt que
+     de laisser son bas hors d'atteinte. */
+  max-height: calc(100dvh - 124px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .day-main {
   grid-area: main;
@@ -306,7 +314,10 @@ const reviewFields: DayField[] = [
     margin-bottom: var(--space-6);
   }
   .day-aside {
+    gap: var(--space-4);
     position: static;
+    max-height: none;
+    overflow-y: visible;
   }
   .day-aside:not(.open) {
     display: none;
