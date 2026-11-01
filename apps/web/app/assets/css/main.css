@@ -16,7 +16,6 @@
     rgb(94 80 63 / 0.76)
   );
   --surface-2: rgb(234 224 213 / 0.06);
-  --surface-strong: rgb(94 80 63 / 0.97);
   --surface-solid: #5e503f;
   --surface-well: rgb(34 51 59 / 0.62);
   --border: rgb(198 172 143 / 0.22);
@@ -59,6 +58,10 @@
   --warn: #ffe2a6;
 
   --well-focus: rgb(34 51 59 / 0.85);
+  --picker-bg: #22333b;
+  --sand: #c6ac8f;
+  --scrollbar: rgb(198 172 143 / 0.45);
+  --scrollbar-hover: rgb(198 172 143 / 0.8);
   --spin-arrows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='22' fill='none' stroke='%23eae0d5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8l3-3 3 3M3 14l3 3 3-3'/%3E%3C/svg%3E");
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23eae0d5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
   --radius: 22px;
@@ -86,15 +89,13 @@
 
 @supports not (backdrop-filter: blur(1px)) {
   :root {
-    --surface: var(--surface-solid);
-    --surface-strong: var(--surface-solid);
+    --surface: linear-gradient(var(--surface-solid), var(--surface-solid));
     --glass-sheen: none;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --surface: var(--surface-solid);
-    --surface-strong: var(--surface-solid);
+    --surface: linear-gradient(var(--surface-solid), var(--surface-solid));
     --surface-well: #22333b;
     --glass-blur: none;
     --glass-sheen: none;
@@ -112,7 +113,30 @@ html {
   /* Barre de défilement toujours présente : ni le contenu ni le fond ne bougent d'un onglet à l'autre.
      scrollbar-gutter laisserait une bande unie à droite sur les pages courtes. */
   overflow-y: scroll;
-  scrollbar-color: rgb(255 255 255 / 0.28) transparent;
+}
+/* Barres de défilement fines couleur sable, partout : la native jurait et butait sur les arrondis.
+   La marge du rail garde le curseur à distance des coins arrondis. */
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: var(--space-3);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar) padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-hover);
+}
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
 }
 /* Calque fixe plutôt que background-attachment, ignoré ou saccadé sur mobile. Dimensionné sur la
    fenêtre entière : avec inset: 0, l'apparition de la barre de défilement recadrerait l'image. */
@@ -434,6 +458,56 @@ select.input {
   background-repeat: no-repeat;
   background-position: right var(--space-3) center;
 }
+/* Liste native stylée là où le navigateur le permet : clavier et accessibilité restent ceux du select. */
+@supports (appearance: base-select) {
+  select.input,
+  select.input::picker(select) {
+    appearance: base-select;
+  }
+  select.input {
+    display: flex;
+    align-items: center;
+  }
+  select.input::picker-icon {
+    display: none;
+  }
+  html:has(select.input:open) {
+    overflow-y: hidden;
+    scrollbar-gutter: stable;
+  }
+  .modal-body:has(select.input:open) {
+    overflow-y: hidden;
+  }
+  select.input::picker(select) {
+    max-height: 280px;
+    overscroll-behavior: contain;
+    margin: var(--space-1) 0;
+    padding: var(--space-1);
+    border: 1px solid var(--glass-rim);
+    border-radius: var(--radius-sm);
+    background: var(--picker-bg);
+    box-shadow: var(--glass-shadow);
+    color: var(--text);
+  }
+  select.input option {
+    padding: var(--space-2) var(--space-3);
+    border-radius: 9px;
+    background: transparent;
+    cursor: pointer;
+  }
+  select.input option:hover,
+  select.input option:focus-visible {
+    background: var(--surface-2);
+    outline: none;
+  }
+  select.input option:checked {
+    background: var(--accent-fill);
+    color: var(--accent-contrast);
+  }
+  select.input option::checkmark {
+    display: none;
+  }
+}
 .field-error {
   font-size: 0.875rem;
   color: var(--loss);
@@ -574,20 +648,50 @@ dialog.modal {
   width: min(720px, calc(100vw - 2 * var(--space-4)));
   max-height: calc(100dvh - 2 * var(--space-4));
   padding: 0;
-  border: 1px solid var(--border);
+  overflow: hidden;
+  border: 1px solid var(--glass-rim);
   border-radius: var(--radius);
-  /* Plus dense qu'une carte : un long formulaire se lit devant la page, pas seulement le fond. */
-  background: var(--surface-strong);
+  background: var(--glass-sheen), var(--surface);
   backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-shadow), var(--glass-edge);
   color: var(--text);
+}
+/* Le contenu défile à l'intérieur : la barre reste dans la lame, loin des coins arrondis. */
+dialog.modal[open] {
+  display: flex;
+  flex-direction: column;
 }
 dialog.modal::backdrop {
   background: var(--backdrop);
   backdrop-filter: blur(6px);
 }
 .modal-body {
+  flex: 1;
+  min-height: 0;
   padding: var(--space-6);
+  overflow-y: auto;
+  /* Au bout du formulaire, la molette ne passe pas à la page ; la gouttière évite un saut de contenu
+     quand le défilement se fige sous une liste ouverte. */
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+/* Rien ne défile derrière ce qui est ouvert : la gouttière garde la largeur de la page, donc le fond et
+   le contenu ne bougent pas. */
+html:has(dialog.modal[open]) {
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+}
+.modal-body:has(:popover-open) {
+  overflow-y: hidden;
+}
+.modal-close {
+  position: absolute;
+  top: var(--space-4);
+  /* Décalée de la barre de défilement du formulaire. */
+  right: var(--space-5);
+  width: var(--control-sm);
+  height: var(--control-sm);
+  padding: 0;
 }
 .modal-body h2 {
   margin: 0 0 var(--space-6);
@@ -642,5 +746,16 @@ fieldset.group legend {
   .card::before,
   .glass:not(.glass-live)::before {
     background: var(--glass-sheen), var(--surface);
+  }
+  /* Même verre pour la fenêtre, et pas de flou sous elle : il rejouerait la même coupure au survol. */
+  dialog.modal {
+    background:
+      var(--glass-sheen),
+      var(--surface),
+      url('~/assets/img/fond-rubans-flou.webp') center / cover fixed;
+    backdrop-filter: none;
+  }
+  dialog.modal::backdrop {
+    backdrop-filter: none;
   }
 }

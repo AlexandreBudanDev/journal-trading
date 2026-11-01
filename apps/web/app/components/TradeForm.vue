@@ -273,13 +273,7 @@ onMounted(() => dialog.value?.showModal())
             </select>
           </FormField>
           <FormField v-slot="{ id, invalid }" label="Heure d’entrée" :error="errors.openedAt">
-            <input
-              :id="id"
-              v-model="form.openTime"
-              class="input"
-              type="time"
-              :aria-invalid="invalid"
-            />
+            <TimeInput :id="id" v-model="form.openTime" :invalid="invalid" />
           </FormField>
           <FormField v-slot="{ id }" label="Setup">
             <select :id="id" v-model="form.setupId" class="input">
@@ -350,13 +344,7 @@ onMounted(() => dialog.value?.showModal())
         </legend>
         <div class="form-grid">
           <FormField v-slot="{ id, invalid }" label="Heure de sortie" :error="errors.closedAt">
-            <input
-              :id="id"
-              v-model="form.closeTime"
-              class="input"
-              type="time"
-              :aria-invalid="invalid"
-            />
+            <TimeInput :id="id" v-model="form.closeTime" :invalid="invalid" />
           </FormField>
           <FormField v-slot="{ id, invalid }" label="Prix de sortie" :error="errors.exitPrice">
             <input
@@ -526,6 +514,23 @@ onMounted(() => dialog.value?.showModal())
         />
       </div>
     </form>
+    <!-- Après le formulaire : le focus d'ouverture reste sur le premier champ, et la croix ne défile pas. -->
+    <button
+      class="btn btn-ghost modal-close"
+      type="button"
+      aria-label="Fermer"
+      :disabled="pending"
+      @click="dialog?.close()"
+    >
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+        <path
+          d="M2 2l10 10M12 2L2 12"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
   </dialog>
 </template>
 

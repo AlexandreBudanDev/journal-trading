@@ -204,7 +204,8 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
 .input-inline {
   width: 120px;
   height: var(--control-sm);
-  padding: 0 var(--space-2);
+  /* À droite : la place des flèches de nombre. */
+  padding: 0 var(--space-8) 0 var(--space-2);
   text-align: right;
 }
 .select-inline {
