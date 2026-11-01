@@ -2,6 +2,7 @@ import {
   ACCOUNT_CURRENCY,
   computeTradeMetrics,
   summarizeDay,
+  summarizePerformance,
   tradeConsistencyIssues,
   tradeInputSchema,
   tradeUpdateSchema,
@@ -9,6 +10,9 @@ import {
   type Currency,
   type DayListItem,
   type DayView,
+  type JournalFilters,
+  type JournalPage,
+  type JournalQuery,
   type Trade,
   type TradeInput,
   type TradeUpdate,
@@ -33,11 +37,41 @@ const REVIEW_FIELDS = ['reviewWentWell', 'reviewMainMistake', 'reviewRuleTomorro
 /** Une requête d'historique ne couvre jamais plus d'un an : réponse bornée en taille. */
 const MAX_RANGE_DAYS = 366
 const DAY_MS = 86_400_000
+/** Bornes de `date` quand la page Journal demande tout l'historique. */
+const FIRST_DAY = '0001-01-01'
+const LAST_DAY = '9999-12-31'
 
 const RATE_UNAVAILABLE = 'Taux de change indisponible : saisis-le à la main.'
 
 const hasAny = (day: DayRow, fields: readonly (keyof DayRow)[]): boolean =>
   fields.some((field) => day[field] !== null && day[field] !== '')
+
+function matchesTradeFilters(trade: Trade, filters: JournalFilters): boolean {
+  if (filters.instrumentId && trade.instrumentId !== filters.instrumentId) return false
+  if (filters.setupId && trade.setupId !== filters.setupId) return false
+  if (filters.emotionId && trade.emotionId !== filters.emotionId) return false
+  if (filters.direction && trade.direction !== filters.direction) return false
+  if (filters.plan && trade.followedPlan !== (filters.plan === 'followed')) return false
+  return true
+}
+
+function matchesDayFilters(item: DayListItem, filters: JournalFilters): boolean {
+  const { summary } = item
+  const breached = summary.dailyLossLimitRespected === false || summary.maxTradesRespected === false
+  const limitsSet = summary.dailyLossLimitRespected !== null || summary.maxTradesRespected !== null
+
+  if (filters.limits === 'breached' && !breached) return false
+  if (filters.limits === 'respected' && (breached || !limitsSet)) return false
+  if (filters.notes === 'plan' && !item.hasPlan) return false
+  if (filters.notes === 'review' && !item.hasReview) return false
+  if (filters.notes === 'no_review' && item.hasReview) return false
+  if (filters.outcome === 'untraded') return summary.closedCount === 0
+  if (filters.outcome && summary.closedCount === 0) return false
+  if (filters.outcome === 'win') return summary.totalR > 0
+  if (filters.outcome === 'loss') return summary.totalR < 0
+  if (filters.outcome === 'flat') return summary.totalR === 0
+  return true
+}
 
 /** Trade tel que renvoyé par l'API : dates ISO et métriques calculées (jamais stockées). */
 function toTradeView(row: TradeRow): Trade {
@@ -118,6 +152,74 @@ export class JournalService {
         summary: summarizeDay(tradesByDate.get(day.sessionDate) ?? [], day),
       }))
       .reverse()
+  }
+
+  /**
+   * Page Journal. Filtrer par actif ou par setup répond à « que me rapporte-t-il ? » : le résultat
+   * d'une séance ne porte donc que sur ses trades retenus. Les limites, elles, restent celles de la
+   * séance entière : elles jugent la journée, pas une sélection. Tout est calculé ici et non en SQL,
+   * car les métriques ne sont pas stockées ; l'historique d'un trader reste de quelques milliers de lignes.
+   */
+  async journal(userId: string, query: JournalQuery): Promise<JournalPage> {
+    const { page, pageSize, ...filters } = query
+    const from = filters.from ?? FIRST_DAY
+    const to = filters.to ?? LAST_DAY
+    if (from > to) throw new ValidationError('La date de début doit précéder la date de fin.')
+
+    const [days, rows] = await Promise.all([
+      this.repository.listDays(userId, from, to),
+      this.repository.listTrades(userId, from, to),
+    ])
+    const tradesByDate = Map.groupBy(rows.map(toTradeView), (trade) => trade.sessionDate)
+    const narrowed = Boolean(
+      filters.instrumentId ||
+      filters.setupId ||
+      filters.emotionId ||
+      filters.direction ||
+      filters.plan,
+    )
+
+    const entries = days
+      .map((day) => {
+        const all = tradesByDate.get(day.sessionDate) ?? []
+        const kept = narrowed ? all.filter((trade) => matchesTradeFilters(trade, filters)) : all
+        const { dailyLossLimitRespected, maxTradesRespected } = summarizeDay(all, day)
+        const item: DayListItem = {
+          sessionDate: day.sessionDate,
+          hasPlan: hasAny(day, PLAN_FIELDS),
+          hasReview: hasAny(day, REVIEW_FIELDS),
+          summary: { ...summarizeDay(kept, day), dailyLossLimitRespected, maxTradesRespected },
+        }
+        return { item, kept }
+      })
+      .filter(
+        ({ item, kept }) => (!narrowed || kept.length > 0) && matchesDayFilters(item, filters),
+      )
+      .reverse()
+
+    const kept = entries.flatMap((entry) => entry.kept)
+    const closed = kept.flatMap(({ metrics: { rMultiple, netPnl } }) =>
+      rMultiple !== null && netPnl !== null ? [{ rMultiple, netPnl }] : [],
+    )
+    const { closedTrades, totalR, totalPnl, winRate, expectancyR } = summarizePerformance(closed)
+    const pageCount = Math.max(1, Math.ceil(entries.length / pageSize))
+    const current = Math.min(page, pageCount)
+
+    return {
+      items: entries.slice((current - 1) * pageSize, current * pageSize).map((entry) => entry.item),
+      page: current,
+      pageSize,
+      pageCount,
+      totals: {
+        sessions: entries.length,
+        trades: kept.length,
+        closedTrades,
+        totalR,
+        totalPnl,
+        winRate,
+        expectancyR,
+      },
+    }
   }
 
   // 2. Trades -------------------------------------------------------------------------------------

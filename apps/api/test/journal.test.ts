@@ -456,3 +456,134 @@ describe('devises', () => {
     )
   })
 })
+
+describe('page Journal', () => {
+  const DAY_1 = '2026-10-27'
+  const DAY_2 = '2026-10-28'
+  const DAY_3 = '2026-10-29'
+
+  /** Long à 7520, stop 7505 : sortie à 7535 pour +1 R, à 7505 pour -1 R. */
+  const closed = (instrumentId: string, sessionDate: string, exitPrice: number, extra = {}) =>
+    longTrade(instrumentId, {
+      sessionDate,
+      openedAt: `${sessionDate}T08:00:00.000Z`,
+      closedAt: `${sessionDate}T09:00:00.000Z`,
+      exitPrice,
+      ...extra,
+    })
+
+  async function seed(cookie: string) {
+    const fra = await createInstrument(cookie)
+    const dax = await createInstrument(cookie, 'GER40')
+    const { setups, emotions } = (await call(cookie, 'GET', '/referentials')).json()
+    await call(cookie, 'PUT', `/days/${DAY_1}`, { maxDailyLoss: 5, scenarios: 'Plan' })
+    await call(cookie, 'PUT', `/days/${DAY_2}`, { reviewWentWell: 'Discipline' })
+    await call(cookie, 'POST', '/trades', closed(fra, DAY_1, 7505, { followedPlan: false }))
+    await call(
+      cookie,
+      'POST',
+      '/trades',
+      closed(fra, DAY_2, 7535, { setupId: setups[0].id, emotionId: emotions[0].id }),
+    )
+    await call(cookie, 'POST', '/trades', closed(dax, DAY_2, 7505, { direction: 'long' }))
+    await call(cookie, 'POST', '/trades', closed(dax, DAY_3, 7535, { followedPlan: true }))
+    return { fra, dax, setupId: setups[0].id as string, emotionId: emotions[0].id as string }
+  }
+
+  const journal = async (cookie: string, query = '') => {
+    const response = await call(cookie, 'GET', `/journal${query}`)
+    expect(response.statusCode).toBe(200)
+    return response.json()
+  }
+  const dates = (page: { items: { sessionDate: string }[] }) =>
+    page.items.map((item) => item.sessionDate)
+
+  it('couvre tout l’historique, au-delà d’un an, du plus récent au plus ancien', async () => {
+    const id = await createInstrument(alice)
+    await call(alice, 'POST', '/trades', closed(id, '2024-01-15', 7535))
+    await call(alice, 'POST', '/trades', closed(id, DAY_3, 7535))
+
+    const page = await journal(alice)
+    expect(dates(page)).toEqual([DAY_3, '2024-01-15'])
+    expect(page.totals).toMatchObject({ sessions: 2, trades: 2, totalR: 2, winRate: 1 })
+  })
+
+  it('pagine, avec des totaux sur tout le filtre, et ramène à la dernière page', async () => {
+    const id = await createInstrument(alice)
+    for (let day = 1; day <= 27; day += 1) {
+      await call(
+        alice,
+        'POST',
+        '/trades',
+        closed(id, `2026-09-${String(day).padStart(2, '0')}`, 7535),
+      )
+    }
+
+    const first = await journal(alice)
+    expect(first).toMatchObject({ page: 1, pageSize: 25, pageCount: 2 })
+    expect(first.items).toHaveLength(25)
+    expect(first.totals).toMatchObject({ sessions: 27, totalR: 27 })
+
+    const beyond = await journal(alice, '?page=9')
+    expect(beyond.page).toBe(2)
+    expect(dates(beyond)).toEqual(['2026-09-02', '2026-09-01'])
+  })
+
+  it('filtre par période et par résultat de séance', async () => {
+    await seed(alice)
+
+    expect(dates(await journal(alice, `?from=${DAY_2}&to=${DAY_2}`))).toEqual([DAY_2])
+    expect(dates(await journal(alice, '?outcome=win'))).toEqual([DAY_3])
+    expect(dates(await journal(alice, '?outcome=loss'))).toEqual([DAY_1])
+    expect(dates(await journal(alice, '?outcome=flat'))).toEqual([DAY_2])
+  })
+
+  it('ne compte que les trades retenus, mais juge les limites sur la séance entière', async () => {
+    const { fra, dax, setupId, emotionId } = await seed(alice)
+
+    const page = await journal(alice, `?instrumentId=${dax}`)
+    expect(dates(page)).toEqual([DAY_3, DAY_2])
+    expect(page.items[1].summary).toMatchObject({ tradeCount: 1, totalR: -1 })
+    expect(page.totals).toMatchObject({ trades: 2, totalR: 0, winRate: 0.5 })
+
+    const limited = await journal(alice, `?instrumentId=${fra}&outcome=loss&limits=breached`)
+    expect(dates(limited)).toEqual([DAY_1])
+    expect(limited.items[0].summary.dailyLossLimitRespected).toBe(false)
+
+    expect(dates(await journal(alice, `?setupId=${setupId}`))).toEqual([DAY_2])
+    expect(dates(await journal(alice, `?emotionId=${emotionId}`))).toEqual([DAY_2])
+    expect(dates(await journal(alice, '?direction=short'))).toEqual([])
+    expect(dates(await journal(alice, '?plan=broken'))).toEqual([DAY_1])
+    expect(dates(await journal(alice, '?plan=followed'))).toEqual([DAY_3])
+  })
+
+  it('filtre les notes et les séances sans trade clôturé', async () => {
+    await seed(alice)
+    await call(alice, 'PUT', '/days/2026-10-30', { scenarios: 'Rien à faire' })
+
+    expect(dates(await journal(alice, '?notes=review'))).toEqual([DAY_2])
+    expect(dates(await journal(alice, '?notes=plan'))).toEqual(['2026-10-30', DAY_1])
+    expect(dates(await journal(alice, '?notes=no_review'))).toEqual(['2026-10-30', DAY_3, DAY_1])
+    expect(dates(await journal(alice, '?outcome=untraded'))).toEqual(['2026-10-30'])
+  })
+
+  it('refuse un filtre invalide et n’expose jamais un autre compte', async () => {
+    const { fra } = await seed(alice)
+
+    for (const query of [
+      '?pageSize=7',
+      '?page=0',
+      '?outcome=autre',
+      '?from=2026-10-30&to=2026-10-01',
+    ]) {
+      expect((await call(alice, 'GET', `/journal${query}`)).statusCode).toBe(400)
+    }
+    expect((await journal(bob)).items).toEqual([])
+    expect((await journal(bob, `?instrumentId=${fra}`)).totals.sessions).toBe(0)
+  })
+
+  it('refuse un anonyme', async () => {
+    const response = await ctx.app.inject({ url: '/api/journal' })
+    expect(response.statusCode).toBe(401)
+  })
+})

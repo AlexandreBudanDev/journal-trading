@@ -2,6 +2,8 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import {
   dayListItemSchema,
   dayViewSchema,
+  journalPageSchema,
+  journalQuerySchema,
   sessionDateSchema,
   tradeInputSchema,
   tradeSchema,
@@ -39,6 +41,12 @@ export const journalRoutes =
           request.query.from ?? isoDay(new Date(Date.parse(to) - DEFAULT_HISTORY_DAYS * 86_400_000))
         return service.listDays(currentUser(request).id, from, to)
       },
+    )
+
+    app.get(
+      '/journal',
+      { schema: { querystring: journalQuerySchema, response: { 200: journalPageSchema } } },
+      (request) => service.journal(currentUser(request).id, request.query),
     )
 
     const dateParams = z.object({ date: sessionDateSchema })

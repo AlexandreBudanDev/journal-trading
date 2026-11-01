@@ -212,3 +212,52 @@ export const dayListItemSchema = z.object({
   summary: daySummarySchema,
 })
 export type DayListItem = z.infer<typeof dayListItemSchema>
+
+// 5. Page Journal : filtres et pagination ---------------------------------------------------------
+
+export const JOURNAL_OUTCOMES = ['win', 'loss', 'flat', 'untraded'] as const
+export const JOURNAL_PLAN_STATES = ['followed', 'broken'] as const
+export const JOURNAL_LIMIT_STATES = ['breached', 'respected'] as const
+export const JOURNAL_NOTES = ['plan', 'review', 'no_review'] as const
+export const JOURNAL_PAGE_SIZES = [25, 50, 100] as const
+
+export const journalFiltersSchema = z.object({
+  from: sessionDateSchema.optional(),
+  to: sessionDateSchema.optional(),
+  // Portent sur les trades : une séance reste si au moins un trade correspond.
+  instrumentId: z.uuid().optional(),
+  setupId: z.uuid().optional(),
+  emotionId: z.uuid().optional(),
+  direction: z.enum(TRADE_DIRECTIONS).optional(),
+  plan: z.enum(JOURNAL_PLAN_STATES).optional(),
+  // Portent sur la séance.
+  outcome: z.enum(JOURNAL_OUTCOMES).optional(),
+  limits: z.enum(JOURNAL_LIMIT_STATES).optional(),
+  notes: z.enum(JOURNAL_NOTES).optional(),
+})
+export type JournalFilters = z.infer<typeof journalFiltersSchema>
+
+export const journalQuerySchema = journalFiltersSchema.extend({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().pipe(z.literal(JOURNAL_PAGE_SIZES)).default(25),
+})
+export type JournalQuery = z.infer<typeof journalQuerySchema>
+
+export const journalPageSchema = z.object({
+  items: z.array(dayListItemSchema),
+  /** Page réellement renvoyée : ramenée à la dernière si les filtres ont réduit la liste. */
+  page: z.number(),
+  pageSize: z.number(),
+  pageCount: z.number(),
+  /** Calculés sur toutes les séances filtrées, pas seulement sur la page affichée. */
+  totals: z.object({
+    sessions: z.number(),
+    trades: z.number(),
+    closedTrades: z.number(),
+    totalR: z.number(),
+    totalPnl: z.number(),
+    winRate: z.number().nullable(),
+    expectancyR: z.number().nullable(),
+  }),
+})
+export type JournalPage = z.infer<typeof journalPageSchema>
