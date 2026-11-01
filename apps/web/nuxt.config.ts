@@ -7,11 +7,26 @@
  */
 const apiProxyTarget = process.env.NUXT_API_PROXY_TARGET ?? 'http://localhost:3001'
 
+/**
+ * Pose les réglages avant le premier rendu : une personne malvoyante ne doit pas voir passer la page
+ * en petit texte le temps que l'app démarre. Script inline autorisé par son empreinte (scripts/csp.mjs).
+ */
+const applySavedPreferences = `try{var a=JSON.parse(localStorage.getItem('tj-preferences')).attributes;for(var k in a)document.documentElement.setAttribute(k,a[k])}catch(e){}`
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-10-01',
   ssr: false,
   devtools: { enabled: true },
-  css: ['@fontsource-variable/inter-tight/index.css', '~/assets/css/main.css'],
+  // Les polices de lecture ne sont téléchargées que si un réglage les utilise.
+  css: [
+    '@fontsource-variable/inter-tight/index.css',
+    '@fontsource/atkinson-hyperlegible/400.css',
+    '@fontsource/atkinson-hyperlegible/700.css',
+    '@fontsource/opendyslexic/400.css',
+    '@fontsource/opendyslexic/700.css',
+    '~/assets/css/main.css',
+    '~/assets/css/accessibility.css',
+  ],
   typescript: { strict: true, typeCheck: false },
   app: {
     head: {
@@ -22,6 +37,7 @@ export default defineNuxtConfig({
         { name: 'robots', content: 'noindex, nofollow' },
         { name: 'color-scheme', content: 'dark' },
       ],
+      script: [{ innerHTML: applySavedPreferences }],
     },
   },
   nitro: {

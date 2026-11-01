@@ -37,7 +37,7 @@ await ensureLoaded()
 <style scoped>
 .two-columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
   gap: var(--space-6);
 }
 </style>

@@ -6,8 +6,11 @@ const MAX_TILT = 3.5
  * déclarer. Seules les tuiles s'inclinent : un formulaire penché se lit et se remplit mal.
  */
 export function useSurfaceLight(): void {
+  const { preferences } = usePreferences()
+  const reducedMotion = useReducedMotion()
+  const enabled = computed(() => preferences.value.surfaceEffects && !reducedMotion.value)
+
   onMounted(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return
 
     let active: HTMLElement | null = null
@@ -22,6 +25,7 @@ export function useSurfaceLight(): void {
     }
 
     function onPointerMove(event: PointerEvent): void {
+      if (!enabled.value) return
       const hovered = (event.target as Element | null)?.closest<HTMLElement>('.card, .surface')
       if (active !== hovered) release()
       if (!hovered) return
@@ -43,6 +47,11 @@ export function useSurfaceLight(): void {
     function forgetBox(): void {
       box = null
     }
+
+    // Réglage coupé en plein survol : la tuile ne doit pas rester penchée.
+    watch(enabled, (on) => {
+      if (!on) release()
+    })
 
     const root = document.documentElement
     addEventListener('pointermove', onPointerMove, { passive: true })

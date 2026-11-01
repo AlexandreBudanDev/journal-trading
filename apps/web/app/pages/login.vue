@@ -75,7 +75,7 @@ async function onSubmit(): Promise<void> {
 }
 .login {
   width: 100%;
-  max-width: 380px;
+  max-width: 25.3rem;
   display: grid;
   gap: var(--space-5);
   padding: var(--space-8);

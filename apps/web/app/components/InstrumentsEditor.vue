@@ -196,20 +196,20 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
 <style scoped>
 .add-form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(10.7rem, 100%), 1fr));
   align-items: end;
   gap: var(--space-4);
   margin-top: var(--space-6);
 }
 .input-inline {
-  width: 120px;
+  width: 8rem;
   height: var(--control-sm);
   /* À droite : la place des flèches de nombre. */
   padding: 0 var(--space-8) 0 var(--space-2);
   text-align: right;
 }
 .select-inline {
-  width: 88px;
+  width: 5.9rem;
   height: var(--control-sm);
   padding: 0 var(--space-2);
 }

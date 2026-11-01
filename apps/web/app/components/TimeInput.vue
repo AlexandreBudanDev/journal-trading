@@ -147,7 +147,7 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   display: grid;
   align-content: start;
   gap: 2px;
-  width: 64px;
+  width: 4.3rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

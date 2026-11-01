@@ -1,8 +1,10 @@
 <script setup lang="ts">
 const { user, logout } = useAuth()
 
-/** Monogramme du compte : l'API ne connaît que l'e-mail. */
-const initial = computed(() => user.value?.email.charAt(0).toUpperCase() ?? '')
+/** Monogramme du compte : l'initiale du nom affiché, à défaut celle de l'e-mail. */
+const initial = computed(() =>
+  (user.value?.displayName || user.value?.email || '').charAt(0).toUpperCase(),
+)
 
 const route = useRoute()
 const navigation = computed(() => [
@@ -16,6 +18,7 @@ const navigation = computed(() => [
 
 <template>
   <div class="shell">
+    <a href="#contenu" class="skip-link">Aller au contenu</a>
     <header class="topbar">
       <NuxtLink to="/" class="brand">Journal<span>.</span></NuxtLink>
       <nav aria-label="Navigation principale">
@@ -54,7 +57,7 @@ const navigation = computed(() => [
         <button type="button" class="btn btn-ghost" @click="logout">Déconnexion</button>
       </div>
     </header>
-    <main class="content">
+    <main id="contenu" class="content" tabindex="-1">
       <slot />
     </main>
   </div>
@@ -154,6 +157,29 @@ nav {
   max-width: 1600px;
   margin: 0 auto;
   padding: var(--space-6);
+  /* Seuils des pages en rem, sur ce conteneur : un grand texte rapproche d'autant la mise en page étroite,
+     ce qu'une media query en px ne ferait pas. Aucun position: fixed dedans (voir profil.vue). */
+  container: page / inline-size;
+}
+
+/* Grand texte : le menu passe à la ligne plutôt que de cacher ses liens, et la barre ne reste plus
+   collée en haut, où elle mangerait une bonne part de l'écran. */
+:global(
+  html:is([data-text-scale='150'], [data-text-scale='175'], [data-text-scale='200']) .topbar
+) {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  position: static;
+  width: auto;
+  margin: var(--space-2) var(--space-4) 0;
+}
+:global(
+  html:is([data-text-scale='150'], [data-text-scale='175'], [data-text-scale='200']) .topbar nav
+) {
+  order: 3;
+  width: 100%;
+  flex-wrap: wrap;
+  overflow-x: visible;
 }
 
 @media (max-width: 720px) {

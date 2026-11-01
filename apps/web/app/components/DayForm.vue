@@ -170,7 +170,7 @@ async function onSubmit(): Promise<void> {
   gap: var(--space-6);
 }
 .day-form.has-side {
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  grid-template-columns: minmax(0, 1fr) minmax(min(17.3rem, 100%), 21.3rem);
   align-items: stretch;
 }
 /* Deux champs d'analyse côte à côte ; le dernier s'étire pour finir au niveau du panneau latéral. */
@@ -211,7 +211,7 @@ async function onSubmit(): Promise<void> {
 .day-actions {
   justify-content: flex-end;
 }
-@media (max-width: 900px) {
+@container page (max-width: 58rem) {
   .day-form.has-side {
     grid-template-columns: minmax(0, 1fr);
   }
