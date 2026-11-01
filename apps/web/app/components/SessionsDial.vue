@@ -113,13 +113,19 @@ function ringClass(ring: { id: string; isOpen: boolean }): Record<string, boolea
 
 <style scoped>
 .dial {
-  display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
 }
+/* En rem : le cadran grandit avec le texte, et sa légende passe dessous quand la place manque. */
 svg {
   display: block;
+  flex: none;
+  width: 11.2rem;
+  max-width: 100%;
+  height: auto;
 }
 .tick {
   stroke: var(--text);
@@ -173,6 +179,8 @@ svg {
   stroke: var(--rim);
 }
 ul {
+  flex: 1 1 5.5rem;
+  min-width: 0;
   display: grid;
   gap: var(--space-1);
   margin: 0;

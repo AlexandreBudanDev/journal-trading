@@ -39,7 +39,7 @@ defineProps<{ summary: DaySummary }>()
 <style scoped>
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
   gap: var(--space-4);
 }
 .tile {

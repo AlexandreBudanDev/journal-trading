@@ -175,8 +175,8 @@ const monthStats = computed(() => {
         <dt>Séances tradées</dt>
         <dd class="num">{{ monthStats.sessions }}</dd>
         <dd class="sub">
-          <span class="gain">{{ monthStats.winning }} ▲</span> ·
-          <span class="loss">{{ monthStats.losing }} ▼</span>
+          <span class="gain no-signal">{{ monthStats.winning }} ▲</span> ·
+          <span class="loss no-signal">{{ monthStats.losing }} ▼</span>
         </dd>
       </div>
       <div v-if="monthStats.best">
@@ -220,6 +220,7 @@ const monthStats = computed(() => {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
+  container-type: inline-size;
 }
 .weekdays span {
   text-align: center;
@@ -267,7 +268,8 @@ const monthStats = computed(() => {
   color: var(--accent-contrast);
 }
 .r {
-  font-size: 0.875rem;
+  /* Calé sur la largeur d'une case : à 200 %, le résultat ne doit pas déborder sur la case voisine. */
+  font-size: max(13px, min(0.875rem, 4.6cqw));
   font-weight: 700;
 }
 .dot {
@@ -306,7 +308,7 @@ const monthStats = computed(() => {
   gap: var(--space-2);
 }
 /* Desktop : plus compact, pour tenir dans la fenêtre avec les sessions. */
-@media (min-width: 1100px) {
+@container page (min-width: 69rem) {
   .calendar {
     padding: var(--space-4);
   }

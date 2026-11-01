@@ -1,0 +1,286 @@
+/*
+ * Réglages d'accessibilité et de personnalisation : attributs posés sur <html> par usePreferences.
+ * Chaque bloc ne redéfinit que des jetons de main.css quand c'est possible : les composants n'ont rien
+ * à savoir. L'ordre compte : le daltonisme vient après le contraste et les teintes, pour l'emporter.
+ */
+
+/* ---- Taille du texte -------------------------------------------------------------------------- */
+html[data-text-scale='115'] {
+  --text-scale: 1.15;
+}
+html[data-text-scale='130'] {
+  --text-scale: 1.3;
+}
+html[data-text-scale='150'] {
+  --text-scale: 1.5;
+}
+html[data-text-scale='175'] {
+  --text-scale: 1.75;
+}
+html[data-text-scale='200'] {
+  --text-scale: 2;
+}
+
+/* ---- Polices de lecture ----------------------------------------------------------------------- */
+:root {
+  --font-legible: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
+  --font-dyslexic: 'OpenDyslexic', ui-sans-serif, system-ui, sans-serif;
+}
+html[data-font='legible'] {
+  --font: var(--font-legible);
+}
+html[data-font='dyslexic'] {
+  --font: var(--font-dyslexic);
+}
+
+/* ---- Lecture ---------------------------------------------------------------------------------- */
+/* Valeurs du critère WCAG 1.4.12 (espacement du texte). */
+html[data-wide-spacing] body {
+  line-height: 1.8;
+  letter-spacing: 0.06em;
+  word-spacing: 0.16em;
+}
+html[data-wide-spacing] :is(h1, h2, legend) {
+  letter-spacing: 0.04em;
+}
+html[data-bold-text] :is(body, .input, .btn, .hint, .field label, table.data td) {
+  font-weight: 700;
+}
+html[data-underline-links] a:not(.btn) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Teintes du compte ------------------------------------------------------------------------ */
+html[data-accent='navy'] {
+  --accent: #9db8d6;
+  --accent-fill: #1f3a5a;
+  --accent-fill-hover: #294a70;
+  --ribbon: 176 196 220;
+  --spotlight: 58 92 136;
+  --surface-glow: rgb(70 104 150 / 0.2);
+}
+html[data-accent='burgundy'] {
+  --accent: #d6a3ab;
+  --accent-fill: #5a1f2c;
+  --accent-fill-hover: #702936;
+  --ribbon: 220 176 184;
+  --spotlight: 128 52 68;
+  --surface-glow: rgb(150 70 86 / 0.2);
+}
+html[data-accent='bronze'] {
+  --accent: #d3b98a;
+  --accent-fill: #5a4420;
+  --accent-fill-hover: #6e5429;
+  --ribbon: 220 200 160;
+  --spotlight: 128 98 48;
+  --surface-glow: rgb(150 116 60 / 0.2);
+}
+
+/* ---- Contraste élevé (réglage, ou prefers-contrast du système via usePreferences) --------------- */
+html[data-high-contrast] {
+  --bg: #000;
+  --surface: #0b0d0b;
+  --surface-solid: #0b0d0b;
+  --surface-2: rgb(255 255 255 / 0.1);
+  --surface-well: #000;
+  --well-focus: #141614;
+  --picker-bg: #0b0d0b;
+  --bar: #0b0d0b;
+  --border: #8e9a90;
+  --rim: #b4beb6;
+  --control-rim-hover: #fff;
+  --well-shadow: none;
+  --text: #fff;
+  --text-muted: #dcdcd2;
+  --accent: #c9ecd1;
+  --accent-fill: #14402d;
+  --accent-fill-hover: #1c5039;
+  --accent-contrast: #fff;
+  --gain: #b8f0c4;
+  --loss: #ffc4ad;
+  --warn: #ffe49a;
+  --surface-glow: transparent;
+}
+html[data-high-contrast] .input::placeholder {
+  opacity: 1;
+}
+
+/* ---- Vision des couleurs ---------------------------------------------------------------------- */
+/* Couleurs choisies pour rester séparées une fois simulées (vérifié, voir architecture.md). */
+:root {
+  --cvd-red-green-gain: #7cc0ff;
+  --cvd-red-green-loss: #ffb454;
+  --cvd-red-green-warn: #f0e68c;
+  --cvd-blue-yellow-gain: #4fd8c8;
+  --cvd-blue-yellow-loss: #ff9aa8;
+  --cvd-blue-yellow-warn: #ffd0e0;
+  --cvd-mono-gain: #f5f5f5;
+  --cvd-mono-loss: #a6a6a6;
+}
+/* Couleurs d'origine, figées : les pastilles de choix les montrent quelle que soit la palette active. */
+:root {
+  --swatch-gain: #9dc4a6;
+  --swatch-loss: #c9a493;
+  --swatch-green: #2f6a50;
+  --swatch-navy: #2f5a8a;
+  --swatch-burgundy: #863044;
+  --swatch-bronze: #8a6a32;
+}
+html[data-color-vision='protanopia'],
+html[data-color-vision='deuteranopia'] {
+  --gain: var(--cvd-red-green-gain);
+  --loss: var(--cvd-red-green-loss);
+  --warn: var(--cvd-red-green-warn);
+}
+html[data-color-vision='tritanopia'] {
+  --gain: var(--cvd-blue-yellow-gain);
+  --loss: var(--cvd-blue-yellow-loss);
+  --warn: var(--cvd-blue-yellow-warn);
+}
+/* Sans aucune couleur perçue, toute teinte disparaît : gains et pertes se distinguent par la clarté et le symbole. */
+html[data-color-vision='achromatopsia'] {
+  --bg: #0a0a0a;
+  --surface: rgb(20 20 20 / 0.8);
+  --surface-solid: #141414;
+  --picker-bg: #1b1b1b;
+  --bar: rgb(20 20 20 / 0.92);
+  --border: #2a2a2a;
+  --rim: #383838;
+  --control-rim-hover: #5a5a5a;
+  --text: #ededed;
+  --text-muted: #a3a3a3;
+  --accent: #e0e0e0;
+  --accent-fill: #3d3d3d;
+  --accent-fill-hover: #4a4a4a;
+  --accent-contrast: #fff;
+  --gain: var(--cvd-mono-gain);
+  --loss: var(--cvd-mono-loss);
+  --warn: #cfcfcf;
+  --ribbon: 200 200 200;
+  --spotlight: 110 110 110;
+  --surface-glow: rgb(120 120 120 / 0.2);
+}
+html[data-color-vision='achromatopsia'][data-high-contrast] {
+  --bg: #000;
+  --surface: #0d0d0d;
+  --surface-solid: #0d0d0d;
+  --picker-bg: #0d0d0d;
+  --bar: #0d0d0d;
+  --border: #9a9a9a;
+  --rim: #bcbcbc;
+  --control-rim-hover: #fff;
+  --text: #fff;
+  --text-muted: #dcdcdc;
+  --accent: #fff;
+  --loss: #bdbdbd;
+  --gain: #fff;
+}
+
+/* ---- Symboles doublant la couleur ------------------------------------------------------------- */
+/* Le second `content` retire le symbole de la lecture vocale : le signe du chiffre le dit déjà. */
+html[data-signals] :is(.gain, .badge-gain):not(.no-signal)::before {
+  content: '▲\00a0';
+  content: '▲\00a0' / '';
+}
+html[data-signals] :is(.loss, .badge-loss):not(.no-signal)::before {
+  content: '▼\00a0';
+  content: '▼\00a0' / '';
+}
+
+/* ---- Surfaces --------------------------------------------------------------------------------- */
+html[data-solid-surfaces] {
+  --surface: var(--surface-solid);
+  --bar: var(--surface-solid);
+}
+html[data-background='none'] .app-background {
+  display: none;
+}
+
+/* ---- Mouvement -------------------------------------------------------------------------------- */
+html[data-reduce-motion] *,
+html[data-reduce-motion] *::before,
+html[data-reduce-motion] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html[data-reduce-motion] .btn:active:not(:disabled) {
+  transform: none;
+}
+
+/* ---- Clavier et pointage ---------------------------------------------------------------------- */
+html[data-strong-focus] :focus-visible {
+  outline: 3px solid var(--text) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 7px var(--bg) !important;
+}
+html[data-large-targets] {
+  --control-min: 52px;
+  --control-sm-min: 44px;
+  --row-height: 52px;
+}
+html[data-density='compact'] {
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 18px;
+  --space-8: 24px;
+  --control-min: 38px;
+  --row-height: 36px;
+}
+/* Après la densité : des cibles agrandies l'emportent sur un affichage resserré. */
+html[data-density='compact'][data-large-targets] {
+  --control-min: 52px;
+  --row-height: 52px;
+}
+
+/* ---- Évitement et lecteurs d'écran ------------------------------------------------------------ */
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 100;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--accent-fill);
+  color: var(--accent-contrast);
+  font-weight: 650;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+/* Cible d'évitement : elle reçoit le focus par programme, sans contour autour de toute la page. */
+main:focus {
+  outline: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Mode couleurs forcées du système (Windows) --------------------------------------------------- */
+@media (forced-colors: active) {
+  .app-background {
+    display: none;
+  }
+  .surface::after,
+  .card::after {
+    display: none;
+  }
+  .btn,
+  .input,
+  .segmented {
+    border: 1px solid ButtonText;
+  }
+  .segmented button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

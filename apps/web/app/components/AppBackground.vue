@@ -66,16 +66,19 @@ const IDLE_FRAME_MS = 28
 const ACTIVE_MS = 1000
 
 const canvas = ref<HTMLCanvasElement | null>(null)
+const { preferences } = usePreferences()
+const reducedMotion = useReducedMotion()
+const systemContrast = useMediaQuery('(prefers-contrast: more)')
+const animated = computed(() => preferences.value.background === 'animated' && !reducedMotion.value)
 
 onMounted(() => {
   const element = canvas.value
   const context = element?.getContext('2d')
   if (!element || !context) return
-  const style = getComputedStyle(document.documentElement)
-  const background = style.getPropertyValue('--bg').trim()
-  const ribbon = style.getPropertyValue('--ribbon').trim()
-  const spotlight = style.getPropertyValue('--spotlight').trim()
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let background = ''
+  let ribbon = ''
+  let spotlight = ''
+  let calm = true
 
   let width = 0
   let height = 0
@@ -190,18 +193,54 @@ onMounted(() => {
     lastGesture = performance.now()
   }
 
-  addEventListener('resize', resize)
-  resize()
-  if (!calm) {
+  function start(): void {
     addEventListener('pointermove', onPointerMove, { passive: true })
     addEventListener('scroll', onScroll, { passive: true })
     frame = requestAnimationFrame(loop)
   }
-  onBeforeUnmount(() => {
+
+  function stop(): void {
     cancelAnimationFrame(frame)
-    removeEventListener('resize', resize)
+    frame = 0
     removeEventListener('pointermove', onPointerMove)
     removeEventListener('scroll', onScroll)
+  }
+
+  /** Reprend les couleurs et le mode en cours : un réglage change l'un ou l'autre sans recharger la page. */
+  function refresh(): void {
+    const style = getComputedStyle(document.documentElement)
+    background = style.getPropertyValue('--bg').trim()
+    ribbon = style.getPropertyValue('--ribbon').trim()
+    spotlight = style.getPropertyValue('--spotlight').trim()
+    calm = !animated.value
+    resize()
+    if (calm) {
+      stop()
+      // Sans quoi le halo de la souris resterait figé sur l'image.
+      target.moved = false
+      draw(0)
+    } else if (!frame) {
+      start()
+    }
+  }
+
+  addEventListener('resize', resize)
+  refresh()
+  // Les attributs de <html> sont posés avant cet appel : getComputedStyle voit les nouvelles teintes.
+  watch(
+    () => [
+      animated.value,
+      preferences.value.background,
+      preferences.value.accent,
+      preferences.value.colorVision,
+      preferences.value.highContrast,
+      systemContrast.value,
+    ],
+    refresh,
+  )
+  onBeforeUnmount(() => {
+    stop()
+    removeEventListener('resize', resize)
   })
 })
 </script>

@@ -1,29 +1,17 @@
 <script setup lang="ts">
 import { TRADING_SESSIONS, sessionStatus } from '@tj/shared'
 
-/** Sessions de trading, en trois présentations au choix ; le choix reste propre à ce navigateur. */
+/** Sessions de trading, en trois présentations au choix, mémorisé avec les réglages du compte. */
 const REFRESH_MS = 5_000
-const STORAGE_KEY = 'tj-sessions-view'
 
 const VIEWS = [
   { id: 'dial', label: 'Cadran' },
   { id: 'clocks', label: 'Horloges' },
   { id: 'summary', label: 'Résumé' },
 ] as const
-type View = (typeof VIEWS)[number]['id']
 
-/** Lue dès l'initialisation (l'app est une SPA) : la vue mémorisée s'affiche sans passer par le cadran. */
-function savedView(): View {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    return VIEWS.find((candidate) => candidate.id === saved)?.id ?? 'dial'
-  } catch {
-    // Stockage indisponible (navigation privée) : la vue par défaut convient.
-    return 'dial'
-  }
-}
-
-const view = ref<View>(savedView())
+const { preferences, update } = usePreferences()
+const view = computed(() => preferences.value.sessionsView)
 const now = ref(new Date())
 let timer: ReturnType<typeof setInterval> | undefined
 
@@ -31,15 +19,6 @@ onMounted(() => {
   timer = setInterval(() => (now.value = new Date()), REFRESH_MS)
 })
 onUnmounted(() => clearInterval(timer))
-
-function choose(next: View): void {
-  view.value = next
-  try {
-    localStorage.setItem(STORAGE_KEY, next)
-  } catch {
-    // Sans stockage, le choix vaut pour cette visite.
-  }
-}
 
 const statuses = computed(() =>
   TRADING_SESSIONS.map((session) => sessionStatus(session, now.value)),
@@ -58,7 +37,7 @@ const statuses = computed(() =>
           :aria-label="option.label"
           :aria-pressed="view === option.id"
           :title="option.label"
-          @click="choose(option.id)"
+          @click="update({ sessionsView: option.id })"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <template v-if="option.id === 'dial'">
@@ -140,7 +119,7 @@ h2 {
   color: var(--accent-contrast);
 }
 /* Desktop : plus compact, pour tenir dans la fenêtre avec le calendrier. */
-@media (min-width: 1100px) {
+@container page (min-width: 69rem) {
   .sessions {
     padding: var(--space-4);
   }

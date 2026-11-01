@@ -39,5 +39,10 @@ export function useAuth() {
     }
   }
 
-  return { user: readonly(user), checked: readonly(checked), refresh, login, logout }
+  /** Compte renvoyé par une route du profil : l'en-tête et la page suivent sans rappeler /me. */
+  function setUser(next: PublicUser): void {
+    user.value = next
+  }
+
+  return { user: readonly(user), checked: readonly(checked), refresh, login, logout, setUser }
 }

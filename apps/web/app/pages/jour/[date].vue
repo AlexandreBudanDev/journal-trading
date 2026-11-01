@@ -264,7 +264,7 @@ const reviewFields: DayField[] = [
    Petit écran : titre, puis calendrier (replié par défaut), puis contenu. */
 .day-layout {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: 20rem minmax(0, 1fr);
   grid-template-areas:
     'aside header'
     'aside main';
@@ -301,7 +301,7 @@ const reviewFields: DayField[] = [
 .calendar-toggle {
   display: none;
 }
-@media (max-width: 1099px) {
+@container page (max-width: 68.99rem) {
   .day-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
