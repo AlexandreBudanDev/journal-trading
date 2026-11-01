@@ -21,6 +21,9 @@ import { healthRoutes } from './modules/health/health.routes.js'
 import { JournalRepository } from './modules/journal/journal.repository.js'
 import { journalRoutes } from './modules/journal/journal.routes.js'
 import { JournalService } from './modules/journal/journal.service.js'
+import { ProfileRepository } from './modules/profile/profile.repository.js'
+import { profileRoutes } from './modules/profile/profile.routes.js'
+import { ProfileService } from './modules/profile/profile.service.js'
 import { ReferentialsRepository } from './modules/referentials/referentials.repository.js'
 import { referentialsRoutes } from './modules/referentials/referentials.routes.js'
 import { ReferentialsService } from './modules/referentials/referentials.service.js'
@@ -88,6 +91,9 @@ export async function buildApp({
       )
       await api.register(journalRoutes(new JournalService(new JournalRepository(db), fxService)))
       await api.register(fxRoutes(fxService))
+      await api.register(profileRoutes(new ProfileService(new ProfileRepository(db))), {
+        prefix: '/profile',
+      })
     },
     { prefix: '/api' },
   )

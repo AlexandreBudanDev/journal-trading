@@ -7,6 +7,16 @@ export interface UserRecord {
   id: string
   email: string
   passwordHash: string
+  displayName: string | null
+  /** Document brut de la base : le service le normalise avant de l'exposer. */
+  preferences: unknown
+}
+
+const USER_COLUMNS = {
+  id: users.id,
+  email: users.email,
+  displayName: users.displayName,
+  preferences: users.preferences,
 }
 
 /** Accès aux données d'authentification. Aucune règle métier ici : uniquement des requêtes. */
@@ -15,7 +25,7 @@ export class AuthRepository {
 
   async findUserByEmail(email: string): Promise<UserRecord | undefined> {
     const [user] = await this.db
-      .select({ id: users.id, email: users.email, passwordHash: users.passwordHash })
+      .select({ ...USER_COLUMNS, passwordHash: users.passwordHash })
       .from(users)
       .where(eq(users.email, email))
       .limit(1)
@@ -26,12 +36,9 @@ export class AuthRepository {
   async createUserWithDefaults(
     email: string,
     passwordHash: string,
-  ): Promise<{ id: string; email: string }> {
+  ): Promise<Omit<UserRecord, 'passwordHash'>> {
     return this.db.transaction(async (tx) => {
-      const [user] = await tx
-        .insert(users)
-        .values({ email, passwordHash })
-        .returning({ id: users.id, email: users.email })
+      const [user] = await tx.insert(users).values({ email, passwordHash }).returning(USER_COLUMNS)
       if (!user) throw new Error('Insertion utilisateur sans retour.')
 
       await tx.insert(setups).values(DEFAULT_SETUPS.map((name) => ({ userId: user.id, name })))
@@ -50,9 +57,9 @@ export class AuthRepository {
   async findUserBySession(
     tokenHash: string,
     now: Date,
-  ): Promise<{ id: string; email: string } | undefined> {
+  ): Promise<Omit<UserRecord, 'passwordHash'> | undefined> {
     const [row] = await this.db
-      .select({ id: users.id, email: users.email })
+      .select(USER_COLUMNS)
       .from(sessions)
       .innerJoin(users, eq(sessions.userId, users.id))
       .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now)))
