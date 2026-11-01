@@ -155,6 +155,7 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 | `POST`, `PATCH /api/instruments[/:id]`       | Créer, modifier, (dés)activer un actif                       |
 | `POST`, `PATCH /api/{setups,emotions}[/:id]` | Idem pour setups et émotions                                 |
 | `GET /api/days?from&to`                      | Historique (90 jours par défaut, 366 au maximum)             |
+| `GET /api/journal`                           | Page Journal : filtres, pagination, totaux du filtre         |
 | `GET`, `PUT /api/days/:date`                 | Séance : plan, bilan, trades et résumé calculé               |
 | `POST /api/trades`                           | Créer un trade (crée la journée si besoin)                   |
 | `GET /api/fx-rates?currency&date`            | Taux BCE en euros à cette date (`null` si indisponible)      |
