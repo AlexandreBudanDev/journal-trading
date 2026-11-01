@@ -60,6 +60,7 @@
   --well-focus: rgb(34 51 59 / 0.85);
   --picker-bg: #22333b;
   --sand: #c6ac8f;
+  --scrollbar-size: 10px;
   --scrollbar: rgb(198 172 143 / 0.45);
   --scrollbar-hover: rgb(198 172 143 / 0.8);
   --spin-arrows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='22' fill='none' stroke='%23eae0d5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8l3-3 3 3M3 14l3 3 3-3'/%3E%3C/svg%3E");
@@ -117,8 +118,8 @@ html {
 /* Barres de défilement fines couleur sable, partout : la native jurait et butait sur les arrondis.
    La marge du rail garde le curseur à distance des coins arrondis. */
 *::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
 }
 *::-webkit-scrollbar-track {
   background: transparent;
@@ -645,6 +646,7 @@ table.data tr.clickable {
 
 /* ---- Fenêtre modale (élément <dialog> natif : focus et Échap gérés par le navigateur) --------- */
 dialog.modal {
+  --modal-padding: var(--space-6);
   width: min(720px, calc(100vw - 2 * var(--space-4)));
   max-height: calc(100dvh - 2 * var(--space-4));
   padding: 0;
@@ -665,10 +667,21 @@ dialog.modal::backdrop {
   background: var(--backdrop);
   backdrop-filter: blur(6px);
 }
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--modal-padding) var(--modal-padding) var(--space-3);
+}
+.modal-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
 .modal-body {
   flex: 1;
   min-height: 0;
-  padding: var(--space-6);
+  padding: var(--space-1) var(--modal-padding) var(--modal-padding);
   overflow-y: auto;
   /* Au bout du formulaire, la molette ne passe pas à la page ; la gouttière évite un saut de contenu
      quand le défilement se fige sous une liste ouverte. */
@@ -685,17 +698,10 @@ html:has(dialog.modal[open]) {
   overflow-y: hidden;
 }
 .modal-close {
-  position: absolute;
-  top: var(--space-4);
-  /* Décalée de la barre de défilement du formulaire. */
-  right: var(--space-5);
+  flex: none;
   width: var(--control-sm);
   height: var(--control-sm);
   padding: 0;
-}
-.modal-body h2 {
-  margin: 0 0 var(--space-6);
-  font-size: 1.15rem;
 }
 fieldset.group {
   border: 0;
@@ -716,8 +722,8 @@ fieldset.group legend {
   :root {
     --card-padding: var(--space-4);
   }
-  .modal-body {
-    padding: var(--space-4);
+  dialog.modal {
+    --modal-padding: var(--space-4);
   }
 }
 
@@ -757,5 +763,9 @@ fieldset.group legend {
   }
   dialog.modal::backdrop {
     backdrop-filter: none;
+  }
+  /* La gouttière de défilement compte dans le retrait droit : les deux marges restent égales. */
+  .modal-body {
+    padding-right: calc(var(--modal-padding) - var(--scrollbar-size));
   }
 }

@@ -94,8 +94,11 @@ function ringClass(ring: { id: string; isOpen: boolean }): Record<string, boolea
         v-for="status in statuses"
         :key="status.session.id"
         :class="{ open: status.isOpen }"
+        tabindex="0"
         @mouseenter="hovered = status.session.id"
         @mouseleave="hovered = null"
+        @focus="hovered = status.session.id"
+        @blur="hovered = null"
       >
         <strong>{{ status.session.city }}</strong>
         <span class="num">
@@ -194,6 +197,10 @@ li::before {
   border-radius: 50%;
   background: var(--text-muted);
   opacity: 0.45;
+}
+li:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 li.open::before {
   background: var(--gain);

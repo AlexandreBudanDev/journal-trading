@@ -25,12 +25,20 @@ const opening = computed(
       .toSorted((a, b) => a.opensAt.getTime() - b.opensAt.getTime())[0],
 )
 
+// Clé de jour : l'activité ne change qu'à minuit, inutile de la recalculer à chaque rafraîchissement.
+const today = computed(() => props.now.toDateString())
 const activity = computed(() => {
-  const dayStart = new Date(props.now)
-  dayStart.setHours(0, 0, 0, 0)
-  return hourlyActivity(TRADING_SESSIONS, dayStart)
+  const day = new Date(today.value)
+  const instants = Array.from(
+    { length: 24 },
+    (_, hour) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 30),
+  )
+  return hourlyActivity(TRADING_SESSIONS, instants)
 })
 const busiest = computed(() => busiestHours(activity.value))
+const peak = computed(() =>
+  busiest.value ? `${pad(busiest.value.from)} – ${pad(busiest.value.to % 24)}` : null,
+)
 const currentHour = computed(() => props.now.getHours())
 
 const cellStyle = (count: number): Record<string, string> => ({
@@ -57,11 +65,7 @@ const cellTitle = (hour: number, count: number): string =>
     <div
       class="heat"
       role="img"
-      :aria-label="
-        busiest
-          ? `Activité la plus forte de ${pad(busiest.from)} à ${pad(busiest.to)}`
-          : 'Aucune activité'
-      "
+      :aria-label="peak ? `Activité la plus forte : ${peak}` : 'Aucune activité'"
     >
       <i
         v-for="(count, hour) in activity"
@@ -74,8 +78,8 @@ const cellTitle = (hour: number, count: number): string =>
     <div class="axis num" aria-hidden="true">
       <span v-for="hour in AXIS" :key="hour">{{ hour }}</span>
     </div>
-    <p v-if="busiest" class="peak num">
-      Plus actif <strong>{{ pad(busiest.from) }} – {{ pad(busiest.to % 24) }}</strong>
+    <p v-if="peak" class="peak num">
+      Plus actif <strong>{{ peak }}</strong>
     </p>
   </div>
 </template>

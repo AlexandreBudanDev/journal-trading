@@ -12,19 +12,23 @@ const VIEWS = [
 ] as const
 type View = (typeof VIEWS)[number]['id']
 
-const view = ref<View>('dial')
+/** Lue dès l'initialisation (l'app est une SPA) : la vue mémorisée s'affiche sans passer par le cadran. */
+function savedView(): View {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return VIEWS.find((candidate) => candidate.id === saved)?.id ?? 'dial'
+  } catch {
+    // Stockage indisponible (navigation privée) : la vue par défaut convient.
+    return 'dial'
+  }
+}
+
+const view = ref<View>(savedView())
 const now = ref(new Date())
 let timer: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
   timer = setInterval(() => (now.value = new Date()), REFRESH_MS)
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    const known = VIEWS.find((candidate) => candidate.id === saved)
-    if (known) view.value = known.id
-  } catch {
-    // Stockage indisponible (navigation privée) : la vue par défaut convient.
-  }
 })
 onUnmounted(() => clearInterval(timer))
 
@@ -115,8 +119,8 @@ h2 {
 .switcher button {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 26px;
+  width: var(--control-sm);
+  height: var(--control-sm);
   padding: 0;
   border: 0;
   border-radius: 9px;

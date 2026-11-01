@@ -237,9 +237,27 @@ onMounted(() => dialog.value?.showModal())
 
 <template>
   <dialog ref="dialog" class="modal" aria-labelledby="trade-form-title" @close="emit('close')">
-    <form class="modal-body" novalidate @submit.prevent="onSubmit">
+    <!-- Hors de la zone qui défile : la croix ne recouvre jamais un champ. -->
+    <header class="modal-head">
       <h2 id="trade-form-title">{{ trade ? 'Modifier le trade' : 'Nouveau trade' }}</h2>
-
+      <button
+        class="btn btn-ghost modal-close"
+        type="button"
+        aria-label="Fermer"
+        :disabled="pending"
+        @click="dialog?.close()"
+      >
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+          <path
+            d="M2 2l10 10M12 2L2 12"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+    </header>
+    <form class="modal-body" novalidate @submit.prevent="onSubmit">
       <p v-if="serverError" class="alert-error" role="alert">{{ serverError }}</p>
 
       <fieldset class="group">
@@ -265,7 +283,14 @@ onMounted(() => dialog.value?.showModal())
             </div>
           </div>
           <FormField v-slot="{ id, invalid }" label="Actif" :error="errors.instrumentId">
-            <select :id="id" v-model="form.instrumentId" class="input" :aria-invalid="invalid">
+            <!-- Sans autofocus, le navigateur donne le focus au formulaire, qui défile. -->
+            <select
+              :id="id"
+              v-model="form.instrumentId"
+              class="input"
+              autofocus
+              :aria-invalid="invalid"
+            >
               <option value="" disabled>Choisir…</option>
               <option v-for="i in instrumentOptions" :key="i.id" :value="i.id">
                 {{ i.symbol }}{{ i.isActive ? '' : ' (désactivé)' }}
@@ -514,23 +539,6 @@ onMounted(() => dialog.value?.showModal())
         />
       </div>
     </form>
-    <!-- Après le formulaire : le focus d'ouverture reste sur le premier champ, et la croix ne défile pas. -->
-    <button
-      class="btn btn-ghost modal-close"
-      type="button"
-      aria-label="Fermer"
-      :disabled="pending"
-      @click="dialog?.close()"
-    >
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-        <path
-          d="M2 2l10 10M12 2L2 12"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-        />
-      </svg>
-    </button>
   </dialog>
 </template>
 

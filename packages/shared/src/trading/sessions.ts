@@ -33,17 +33,29 @@ const DAY_MS = 86_400_000
 
 // 1. Conversions entre instant et heure locale ------------------------------------------------------
 
+// Un seul formateur par fuseau : sa création est coûteuse, et l'activité en demande des centaines.
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+function formatterFor(timeZone: string): Intl.DateTimeFormat {
+  let formatter = formatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    })
+    formatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
 function wallClock(instant: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  }).formatToParts(instant)
+  const parts = formatterFor(timeZone).formatToParts(instant)
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((candidate) => candidate.type === type)?.value)
   return {
@@ -92,15 +104,17 @@ export function sessionStatus(session: TradingSession, now: Date = new Date()): 
 
 // 3. Activité de la journée --------------------------------------------------------------------------
 
-/** Nombre de sessions ouvertes pour chacune des 24 heures qui suivent `dayStart`, mesuré à la demi-heure. */
+/**
+ * Nombre de sessions ouvertes à chaque instant donné. L'appelant fournit les instants, à l'heure locale
+ * de l'utilisateur : ajouter 24 × 1 h à minuit décalerait les cases les jours de changement d'heure.
+ */
 export function hourlyActivity(
   sessions: readonly TradingSession[],
-  dayStart: Date,
+  instants: readonly Date[],
 ): readonly number[] {
-  return Array.from({ length: 24 }, (_, hour) => {
-    const instant = new Date(dayStart.getTime() + (hour + 0.5) * 3_600_000)
-    return sessions.filter((session) => sessionStatus(session, instant).isOpen).length
-  })
+  return instants.map(
+    (instant) => sessions.filter((session) => sessionStatus(session, instant).isOpen).length,
+  )
 }
 
 /** Plus longue plage où le plus de sessions se chevauchent ; `to` est exclu. */

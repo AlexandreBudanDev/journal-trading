@@ -93,7 +93,7 @@ journal-trading/
 - **Validation** : toute entrée HTTP passe par un schéma Zod déclaré sur la route. Les schémas réutilisés
   par le front vivent dans `packages/shared/src/schemas/`.
 - **Calculs métier** (risque, R, espérance) : uniquement dans `packages/shared/src/trading/metrics.ts`,
-  fonctions pures testées. **Jamais stockés en base** (valeurs dérivées).
+  fonctions pures testées. Les sessions de trading vivent dans `sessions.ts`, à côté. **Jamais stockés en base** (valeurs dérivées).
 - **Devises** : la valeur du point est dans la devise de l'actif, les montants restitués et les frais en
   euros. Le taux de change est figé sur chaque trade (ADR-013) ; le front n'effectue aucune conversion.
 - **Zod** : pas de `.default()` dans un schéma passé à `.partial()`, Zod 4 les appliquerait à chaque mise à jour.
@@ -128,6 +128,8 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Appels HTTP uniquement via `api` (`app/utils/api.ts`) et messages d'erreur via `apiErrorMessage`.
 - Styles : variables de `assets/css/main.css` (couleurs, espacements) ; pas de couleur en dur.
 - Texte : 15 px en courant, 13 px au minimum, tailles en `rem`.
+- Champs : `TimeInput` pour une heure, `<select class="input">` pour une liste (stylé via `appearance: base-select`). Pas de sélecteur natif d'heure.
+- `localStorage` seulement pour une préférence d'affichage, lue avec `try`/`catch` : aucune donnée métier.
 - Espacements : grille de 4 px, jetons `--space-*`. Retrait des cartes `--card-padding` (24 px, 16 px sur mobile), 24 px
   entre les sections, 16 px entre les tuiles. Contrôles `--control` (44 px) et `--control-sm` (34 px).
 - Style verre brun (ADR-014, ADR-015), police Plus Jakarta Sans : classe `.glass` ou `.card` pour une surface (fond déjà flouté là où l'on survole ; `.glass-live` garde le vrai flou, pour une surface sous laquelle le contenu défile) ; `--accent` pour le texte et les contours,

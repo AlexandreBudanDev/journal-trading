@@ -75,7 +75,11 @@ describe('sessionStatus', () => {
 })
 
 describe('activité de la journée', () => {
-  const activity = hourlyActivity(TRADING_SESSIONS, new Date('2026-07-15T00:00:00Z'))
+  const instants = Array.from(
+    { length: 24 },
+    (_, hour) => new Date(Date.UTC(2026, 6, 15, hour, 30)),
+  )
+  const activity = hourlyActivity(TRADING_SESSIONS, instants)
 
   it('compte les sessions ouvertes heure par heure', () => {
     expect(activity).toHaveLength(24)
@@ -88,6 +92,10 @@ describe('activité de la journée', () => {
   it('retient la plus longue plage de chevauchement', () => {
     expect(busiestHours([0, 2, 2, 1, 2, 2, 2, 0])).toEqual({ from: 4, to: 7 })
     expect(busiestHours(activity)).toEqual({ from: 12, to: 15 })
+  })
+
+  it('renvoie un résultat par instant fourni, y compris un jour de 23 heures', () => {
+    expect(hourlyActivity(TRADING_SESSIONS, instants.slice(0, 23))).toHaveLength(23)
   })
 
   it('n’invente pas de pic quand tout est fermé, et gère une plage en fin de journée', () => {
