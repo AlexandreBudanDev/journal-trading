@@ -57,6 +57,13 @@ const CURSOR_PUSH = 46
 const SPOTLIGHT_RADIUS = 420
 /** Sur petit écran, moins de points et de lignes : la batterie compte plus que le détail. */
 const NARROW_WIDTH = 720
+/**
+ * Au repos, l'ondulation est lente : 30 images par seconde suffisent, et l'outil reste ouvert des heures.
+ * Légèrement sous 33,3 ms : à la valeur exacte, le léger flottement des images en ferait sauter une sur deux.
+ */
+const IDLE_FRAME_MS = 28
+/** Durée pendant laquelle le fond reste à pleine fréquence après un geste. */
+const ACTIVE_MS = 1000
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 
@@ -73,13 +80,19 @@ onMounted(() => {
   let width = 0
   let height = 0
   let frame = 0
+  let lastDraw = 0
+  let lastGesture = -ACTIVE_MS
   const target = { x: 0, y: 0, px: -9999, py: -9999, moved: false }
   const eased = { x: 0, y: 0, px: -9999, py: -9999, scroll: 0 }
 
   function resize(): void {
+    // Hauteur du canevas, calée sur 100lvh : la barre d'adresse mobile ne le fait ni vider ni sauter.
+    const nextWidth = innerWidth
+    const nextHeight = element!.clientHeight
+    if (nextWidth === width && nextHeight === height) return
     const ratio = Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO)
-    width = innerWidth
-    height = innerHeight
+    width = nextWidth
+    height = nextHeight
     element!.width = width * ratio
     element!.height = height * ratio
     context!.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -155,7 +168,11 @@ onMounted(() => {
   }
 
   function loop(milliseconds: number): void {
-    if (!document.hidden) draw(milliseconds)
+    const gesturing = milliseconds - lastGesture < ACTIVE_MS
+    if (!document.hidden && (gesturing || milliseconds - lastDraw >= IDLE_FRAME_MS)) {
+      lastDraw = milliseconds
+      draw(milliseconds)
+    }
     frame = requestAnimationFrame(loop)
   }
 
@@ -166,18 +183,25 @@ onMounted(() => {
     target.px = event.clientX
     target.py = event.clientY
     target.moved = true
+    lastGesture = performance.now()
+  }
+
+  function onScroll(): void {
+    lastGesture = performance.now()
   }
 
   addEventListener('resize', resize)
   resize()
   if (!calm) {
     addEventListener('pointermove', onPointerMove, { passive: true })
+    addEventListener('scroll', onScroll, { passive: true })
     frame = requestAnimationFrame(loop)
   }
   onBeforeUnmount(() => {
     cancelAnimationFrame(frame)
     removeEventListener('resize', resize)
     removeEventListener('pointermove', onPointerMove)
+    removeEventListener('scroll', onScroll)
   })
 })
 </script>
@@ -192,6 +216,6 @@ onMounted(() => {
   inset: 0;
   z-index: 0;
   width: 100%;
-  height: 100%;
+  height: 100lvh;
 }
 </style>

@@ -236,7 +236,7 @@ a {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-ring);
 }
-/* La liste déroulante native ne connaît pas le verre : fond opaque, sinon texte illisible. */
+/* La liste déroulante native ignore les fonds translucides : fond opaque, sinon texte illisible. */
 select.input option {
   background: var(--surface-solid);
   color: var(--text);
@@ -364,7 +364,7 @@ textarea.input {
   padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
-/* Flèches de nombre dessinées : les natives juraient avec le verre. Chromium garde le clic, moitié haute
+/* Flèches de nombre dessinées : les natives juraient avec le thème. Chromium garde le clic, moitié haute
    pour monter, moitié basse pour descendre. Firefox ne permet pas de les styler : elles y sont masquées. */
 .input[type='number'] {
   position: relative;
@@ -389,7 +389,7 @@ textarea.input {
   background-color: var(--surface-2);
   opacity: 1;
 }
-/* Flèche dessinée : celle du navigateur jurait avec le verre et variait selon le système. */
+/* Flèche dessinée : celle du navigateur jurait avec le thème et variait selon le système. */
 select.input {
   appearance: none;
   padding-right: var(--space-8);
@@ -661,10 +661,21 @@ fieldset.group legend {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn {
+  .btn,
+  .surface,
+  .card,
+  .surface::after,
+  .card::after {
     transition: none;
   }
   .btn:active:not(:disabled) {
     transform: none;
+  }
+}
+/* La gouttière de défilement compte dans le retrait droit : les deux marges restent égales. Hors écrans
+   tactiles, dont la barre flotte au-dessus du contenu sans gouttière. */
+@media (hover: hover) and (pointer: fine) {
+  .modal-body {
+    padding-right: calc(var(--modal-padding) - var(--scrollbar-size));
   }
 }

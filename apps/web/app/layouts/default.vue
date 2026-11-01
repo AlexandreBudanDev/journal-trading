@@ -39,7 +39,17 @@ const navigation = computed(() => [
           aria-label="Profil"
           title="Profil"
         >
-          {{ initial }}
+          <template v-if="initial">{{ initial }}</template>
+          <!-- Le temps que le compte se charge : jamais de rond vide. -->
+          <svg v-else width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <circle cx="9" cy="6" r="3.4" stroke="currentColor" stroke-width="1.6" />
+            <path
+              d="M2.6 16c.7-3.2 3.2-5 6.4-5s5.7 1.8 6.4 5"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+          </svg>
         </NuxtLink>
         <button type="button" class="btn btn-ghost" @click="logout">Déconnexion</button>
       </div>
