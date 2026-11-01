@@ -126,6 +126,14 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
 
+### ADR-018 — Page Journal : filtres et pagination côté API
+
+- **Route dédiée** : `GET /api/journal`, sans limite de période, à côté de `/api/days`, qui reste bornée à un an pour le calendrier.
+- **Portée des filtres** : actif, setup, émotion, sens et plan portent sur les trades. Le résultat d'une séance ne compte alors que les trades retenus, pour répondre à « que me rapporte cet actif ? ». Les limites restent jugées sur la séance entière, et la page le signale. Résultat, limites et notes portent sur la séance.
+- **Calcul dans le service, pas en SQL** : les métriques ne sont pas stockées (valeurs dérivées). L'historique complet de l'utilisateur est chargé à chaque requête, acceptable pour quelques milliers de trades d'un seul compte. Les totaux couvrent tout le filtre, pas la page affichée.
+- **État dans l'adresse** : le retour depuis une séance retrouve la même page, et une vue se garde en favori. La période y figure par son nom (`90d`), pas en dates, pour rester valable plus tard.
+- **Écarté pour l'instant** : dates libres. Elles demanderaient un sélecteur de date au style du thème, le sélecteur natif ayant été refusé.
+
 ### ADR-017 — Profil, préférences du compte et accessibilité
 
 - **Préférences** : un seul document `users.preferences` (jsonb), lu et écrit d'un bloc, sans requête dessus : une colonne par réglage aurait imposé une migration à chaque ajout. Le schéma et les défauts sont dans `@tj/shared` ; `normalizePreferences` relit clé par clé, si bien qu'un réglage retiré ne fait jamais échouer une connexion.
