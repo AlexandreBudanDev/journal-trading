@@ -132,9 +132,8 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - `localStorage` seulement pour une préférence d'affichage, lue avec `try`/`catch` : aucune donnée métier.
 - Espacements : grille de 4 px, jetons `--space-*`. Retrait des cartes `--card-padding` (24 px, 16 px sur mobile), 24 px
   entre les sections, 16 px entre les tuiles. Contrôles `--control` (44 px) et `--control-sm` (34 px).
-- Style verre brun (ADR-014, ADR-015), police Plus Jakarta Sans : classe `.glass` ou `.card` pour une surface (fond déjà flouté là où l'on survole ; `.glass-live` garde le vrai flou, pour une surface sous laquelle le contenu défile) ; `--accent` pour le texte et les contours,
-  `--accent-fill` pour les aplats. Thème sombre, palette dans `main.css` (ADR-015) : verre brun, champs ardoise, action sable, texte crème. Toute nouvelle couleur doit tenir 4,5:1 sur le verre,
-  au-dessus de la zone la plus claire du verre.
+- Style Monolithe (ADR-016), police Inter Tight : classe `.surface` ou `.card` pour une surface. Pas de `backdrop-filter`. `--accent` pour le texte et les contours, `--accent-fill` pour les aplats sous `--accent-contrast`.
+  Thème sombre : noir verdi, vert anglais, sauge, ivoire, jetons dans `main.css`. Toute nouvelle couleur doit tenir 4,5:1 sur une surface. Le fond animé est dans `AppBackground`, le reflet dans `useSurfaceLight`.
 
 ### Sécurité (non négociable)
 

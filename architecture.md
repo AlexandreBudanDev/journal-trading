@@ -126,6 +126,15 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
 
+### ADR-016 — Direction Monolithe : noir, vert anglais et fond animé
+
+- **Décision** : l'interface repart de zéro. Direction choisie sur prototype interactif parmi six, inspirée de Skiper UI : noir légèrement vert, vert anglais pour les aplats, sauge pour les gains et le texte d'accent, ivoire pour le texte. Remplace le verre et le fond image des ADR-014 et ADR-015 ; leurs décisions sur les sessions, les listes et l'heure restent valables.
+- **Surfaces** : double contour fin (`.surface`, `.card`), sans flou ni reflet de verre. Aucun `backdrop-filter` : plusieurs voisins faisaient apparaître des bandes sombres au survol. Le fond déjà flouté, devenu inutile, disparaît avec eux.
+- **Fond animé** : `AppBackground`, un canevas de rubans à trois profondeurs. Rien à charger, et il suit souris et défilement avec de l'inertie. Immobile si l'utilisateur demande moins de mouvement, en pause dans un onglet masqué, allégé sur petit écran. Environ 30 images par seconde au repos, pleine fréquence pendant un geste, l'outil restant ouvert des heures. Il ne pèse pas sur la fluidité mesurée.
+- **Reflet et inclinaison** : `useSurfaceLight`, un écouteur unique délégué. Toutes les surfaces ont le reflet, seules les tuiles s'inclinent : un formulaire penché se lit et se remplit mal.
+- **Police** : Inter Tight (`@fontsource-variable/inter-tight`, licence OFL), hébergée avec l'app. Remplace Plus Jakarta Sans, dont l'espacement spécifique est retiré.
+- **Barre** : capsule centrée de 1120 px au plus, opaque, sous laquelle le contenu défile. Le compte y tient en un monogramme qui ouvre `/profil`, plutôt que l'e-mail en toutes lettres.
+
 ### ADR-015 — Verre liquide et police Plus Jakarta Sans
 
 - **Sessions de trading** : l'utilisateur trade des CFD, le module affiche donc les sessions (Tokyo 09:00-18:00, Londres, Paris et New York 08:00-17:00, en heure locale) et non l'ouverture des Bourses actions. Horaires d'usage, sans source officielle unique : Paris suit la session européenne et n'a pas de session propre. Horaires locaux et fuseaux IANA dans `@tj/shared` (`sessions.ts`, testé) : l'Europe et les États-Unis ne changent pas d'heure aux mêmes dates. Une session revient tous les jours, week-end compris : c'est un créneau de la journée, pas une Bourse qui ferme.

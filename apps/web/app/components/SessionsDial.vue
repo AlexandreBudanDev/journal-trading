@@ -152,7 +152,7 @@ svg {
   stroke: var(--picker-bg);
 }
 .arc {
-  stroke: var(--sand);
+  stroke: var(--accent);
   stroke-linecap: round;
   opacity: 0.4;
   transition: opacity 0.15s;
@@ -170,7 +170,7 @@ svg {
 }
 .hub {
   fill: var(--bg);
-  stroke: var(--glass-rim);
+  stroke: var(--rim);
 }
 ul {
   display: grid;

@@ -47,7 +47,6 @@ li {
 li.open {
   border-color: transparent;
   background: var(--accent-fill);
-  box-shadow: var(--drop-edge);
   color: var(--accent-contrast);
 }
 .city,

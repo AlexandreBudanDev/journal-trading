@@ -1,72 +1,54 @@
 /*
  * Jetons de design : toute couleur ou espacement passe par ces variables.
- * Style verre brun sur un fond noir de rubans 3D : une ambiance sobre devant ses chiffres.
+ * Style Monolithe : noir, vert anglais et ivoire, sur un fond de rubans animés (ADR-016).
  */
 :root {
   color-scheme: dark;
 
-  --bg: #0a0908;
+  /* Palette : noir verdi, vert anglais pour les aplats, sauge pour les gains et les accents de texte,
+     ivoire pour le texte. Noir et texte sont réchauffés : un blanc froid casserait l'esprit old money. */
+  --bg: #090b09;
+  --surface: rgb(17 20 17 / 0.8);
+  --surface-2: rgb(236 232 220 / 0.05);
+  --surface-solid: #111411;
+  --surface-well: rgb(236 232 220 / 0.04);
+  --well-focus: rgb(236 232 220 / 0.07);
+  --picker-bg: #171b17;
+  --bar: rgb(17 20 17 / 0.92);
+  --border: #252a25;
+  --rim: #303730;
+  --control-rim-hover: #4d5a50;
+  --well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  --backdrop: rgb(0 0 0 / 0.62);
 
-  /* Palette : noir #0a0908, ardoise #22333b, brun #5e503f, sable #c6ac8f, crème #eae0d5. Verre brun translucide, champs et boutons secondaires ardoise, action principale sable, texte crème.
-     Gains, pertes et alertes gardent leurs couleurs propres : ils portent un sens. */
-  --surface: linear-gradient(
-    135deg,
-    rgb(94 80 63 / 0.78),
-    rgb(94 80 63 / 0.6) 46%,
-    rgb(94 80 63 / 0.76)
-  );
-  --surface-2: rgb(234 224 213 / 0.06);
-  --surface-solid: #5e503f;
-  --surface-well: rgb(34 51 59 / 0.62);
-  --border: rgb(198 172 143 / 0.22);
-  --glass-rim: rgb(234 224 213 / 0.32);
-  --glass-edge:
-    inset 0 1px 1px rgb(234 224 213 / 0.55), inset 0 -1px 1px rgb(234 224 213 / 0.16),
-    inset 1px 0 1px rgb(234 224 213 / 0.2), inset -1px 0 1px rgb(234 224 213 / 0.1),
-    inset 0 0 22px rgb(234 224 213 / 0.07);
-  /* Portée limitée à 16 px au-dessus des cartes : au-delà, l'ombre passe sous la barre, dont le flou
-     en révèle le contour rectangulaire (décalage - 3 × flou/2 doit rester sous les 24 px d'écart). */
-  --drop-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
-  --drop-shadow-strong: 0 8px 20px rgb(0 0 0 / 0.35);
-  --glass-shadow: 0 2px 8px rgb(0 0 0 / 0.3), 0 8px 16px rgb(0 0 0 / 0.4);
-  --glass-sheen: linear-gradient(
-    115deg,
-    rgb(234 224 213 / 0.14),
-    transparent 30%,
-    transparent 68%,
-    rgb(234 224 213 / 0.07)
-  );
-  --glass-blur: blur(8px) saturate(140%);
-  --well-shadow: inset 0 1px 3px rgb(0 0 0 / 0.3), 0 1px 0 rgb(255 255 255 / 0.09);
-  --backdrop: rgb(0 0 0 / 0.55);
-
-  --text: #eae0d5;
-  --text-muted: #eae0d5;
+  --text: #ece8dc;
+  --text-muted: #98998c;
   /* --accent pour le texte et les contours, --accent-fill pour les aplats sous --accent-contrast. */
-  --accent: #eae0d5;
-  /* Goutte sable : reflet bombé en haut, seule couleur claire sur le brun et l'ardoise. */
-  --accent-fill:
-    radial-gradient(120% 90% at 50% -25%, rgb(234 224 213 / 0.4), transparent 62%), #c6ac8f;
-  --drop-clear: linear-gradient(#22333b, #22333b);
-  --drop-edge: inset 0 1px 1px rgb(234 224 213 / 0.2);
-  --drop-edge-hover: inset 0 1px 2px rgb(234 224 213 / 0.45);
-  --control-rim-hover: rgb(198 172 143 / 0.6);
-  --accent-ring: rgb(198 172 143 / 0.35);
-  --accent-contrast: #0a0908;
-  --gain: #93f3c4;
-  --loss: #ffd3d7;
-  --warn: #ffe2a6;
+  --accent: #9dc4a6;
+  --accent-fill: #1f4a37;
+  --accent-fill-hover: #27593f;
+  --accent-contrast: #ece8dc;
+  --accent-ring: rgb(157 196 166 / 0.28);
+  --gain: #9dc4a6;
+  --loss: #c9a493;
+  --warn: #d9c08a;
 
-  --well-focus: rgb(34 51 59 / 0.85);
-  --picker-bg: #22333b;
-  --sand: #c6ac8f;
+  /* Fond animé et reflet des surfaces : canaux RGB, lus par AppBackground. */
+  --ribbon: 176 206 182;
+  --spotlight: 58 120 88;
+  --surface-glow: rgb(70 130 100 / 0.2);
+
   --scrollbar-size: 10px;
-  --scrollbar: rgb(198 172 143 / 0.45);
-  --scrollbar-hover: rgb(198 172 143 / 0.8);
-  --spin-arrows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='22' fill='none' stroke='%23eae0d5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8l3-3 3 3M3 14l3 3 3-3'/%3E%3C/svg%3E");
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23eae0d5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  --scrollbar: rgb(157 196 166 / 0.35);
+  --scrollbar-hover: rgb(157 196 166 / 0.65);
+  --spin-arrows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='22' fill='none' stroke='%23ece8dc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8l3-3 3 3M3 14l3 3 3-3'/%3E%3C/svg%3E");
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23ece8dc' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
   --radius: 22px;
+  --radius-in: 16px;
   --radius-sm: 12px;
+  /* Écart entre le bord d'une surface et son contour intérieur. */
+  --surface-inset: 6px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -81,25 +63,15 @@
   --card-padding: var(--space-6);
 
   --font:
-    'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    sans-serif;
+    'Inter Tight Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, monospace;
 }
 
-/* Repli opaque : sans flou, ou à la demande de l'utilisateur, le verre gênerait la lecture. */
-
-@supports not (backdrop-filter: blur(1px)) {
-  :root {
-    --surface: linear-gradient(var(--surface-solid), var(--surface-solid));
-    --glass-sheen: none;
-  }
-}
+/* À la demande de l'utilisateur, plus aucune transparence au-dessus du fond. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --surface: linear-gradient(var(--surface-solid), var(--surface-solid));
-    --surface-well: #22333b;
-    --glass-blur: none;
-    --glass-sheen: none;
+    --surface: var(--surface-solid);
+    --bar: var(--surface-solid);
   }
 }
 
@@ -115,7 +87,7 @@ html {
      scrollbar-gutter laisserait une bande unie à droite sur les pages courtes. */
   overflow-y: scroll;
 }
-/* Barres de défilement fines couleur sable, partout : la native jurait et butait sur les arrondis.
+/* Barres de défilement fines couleur sauge, partout : la native jurait et butait sur les arrondis.
    La marge du rail garde le curseur à distance des coins arrondis. */
 *::-webkit-scrollbar {
   width: var(--scrollbar-size);
@@ -139,53 +111,32 @@ html {
     scrollbar-color: var(--scrollbar) transparent;
   }
 }
-/* Calque fixe plutôt que background-attachment, ignoré ou saccadé sur mobile. Dimensionné sur la
-   fenêtre entière : avec inset: 0, l'apparition de la barre de défilement recadrerait l'image. */
-body::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100lvh;
-  z-index: -1;
-  background: url('~/assets/img/fond-rubans.webp') center / cover no-repeat var(--bg);
-}
-/* Cadrage dédié : en portrait, l'image large ne montrerait que son centre, presque noir. */
-@media (max-width: 720px) {
-  body::before {
-    background-image: url('~/assets/img/fond-rubans-mobile.webp');
-  }
-}
 html,
 body {
   margin: 0;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font);
   font-size: 15px;
   font-weight: 500;
-  line-height: 1.55;
-  /* Plus Jakarta resserre ses mots : un léger espace les détache en petite taille. */
-  word-spacing: 0.06em;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
-/* Les navigateurs remettent l'espacement à zéro dans les contrôles de formulaire. */
-button,
-input,
-select,
-textarea {
-  word-spacing: inherit;
-}
 h1,
 h2,
 legend {
-  letter-spacing: -0.012em;
+  letter-spacing: -0.02em;
 }
 h1,
 h2 {
-  font-weight: 700;
+  font-weight: 600;
+}
+/* Au-dessus du fond animé. */
+.app-layer {
+  position: relative;
+  z-index: 1;
 }
 strong,
 b {
@@ -207,24 +158,38 @@ a {
   color: var(--accent);
 }
 
-.glass,
+/* Surface à double contour : le fin liseré intérieur donne le relief, sans flou ni reflet de verre.
+   --surface-inset garde le contour clair des bords ; le contenu reste au-dessus du reflet. */
+.surface,
 .card {
   position: relative;
   background: var(--surface);
-  border: 1px solid var(--glass-rim);
   border-radius: var(--radius);
-  box-shadow: var(--glass-shadow), var(--glass-edge);
-  backdrop-filter: var(--glass-blur);
+  transition: transform 0.25s ease-out;
 }
-/* Reflet de la lame, derrière le contenu : le flou crée un contexte d'empilement propre à la carte. */
-.glass::before,
+.surface::before,
 .card::before {
   content: '';
   position: absolute;
+  inset: var(--surface-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-in);
+  pointer-events: none;
+}
+/* Reflet sous le curseur, posé par useSurfaceLight. */
+.surface::after,
+.card::after {
+  content: '';
+  position: absolute;
   inset: 0;
-  z-index: -1;
   border-radius: inherit;
-  background: var(--glass-sheen);
+  background: radial-gradient(
+    260px circle at var(--lx, 50%) var(--ly, 50%),
+    var(--surface-glow),
+    transparent 70%
+  );
+  opacity: var(--lit, 0);
+  transition: opacity 0.25s;
   pointer-events: none;
 }
 .card {
@@ -271,7 +236,7 @@ a {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-ring);
 }
-/* La liste déroulante native ne connaît pas le verre : fond opaque, sinon texte illisible. */
+/* La liste déroulante native ignore les fonds translucides : fond opaque, sinon texte illisible. */
 select.input option {
   background: var(--surface-solid);
   color: var(--text);
@@ -305,50 +270,23 @@ select.input option {
   opacity: 0.55;
   cursor: not-allowed;
 }
-/* Reflet diagonal de la goutte, derrière le texte. */
 .btn-primary {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   background: var(--accent-fill);
   color: var(--accent-contrast);
-  border-color: rgb(255 255 255 / 0.4);
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 0.6),
-    inset 0 -2px 8px rgb(234 224 213 / 0.5),
-    inset 1px 0 0 rgb(234 224 213 / 0.22),
-    var(--drop-shadow-strong);
-}
-.btn-primary::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: -60%;
-  left: -10%;
-  width: 45%;
-  height: 220%;
-  transform: rotate(22deg);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.18), transparent);
-  pointer-events: none;
+  border-color: rgb(157 196 166 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(236 232 220 / 0.12);
 }
 .btn-primary:hover:not(:disabled) {
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 0.7),
-    inset 0 -3px 12px rgb(234 224 213 / 0.7),
-    inset 1px 0 0 rgb(234 224 213 / 0.3),
-    var(--drop-shadow-strong);
+  background: var(--accent-fill-hover);
 }
 .btn-ghost {
-  background: var(--drop-clear);
+  background: var(--surface-2);
   color: var(--text);
-  border-color: var(--glass-rim);
-  box-shadow: var(--drop-edge), var(--drop-shadow);
+  border-color: var(--rim);
 }
-/* Contour et reflet s'allument ; le fond ne change pas, la goutte reste la même. */
 .btn-ghost:hover:not(:disabled),
 .btn-danger:hover:not(:disabled) {
   border-color: var(--control-rim-hover);
-  box-shadow: var(--drop-edge-hover), var(--drop-shadow);
 }
 
 .alert-error {
@@ -426,7 +364,7 @@ textarea.input {
   padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
-/* Flèches de nombre dessinées : les natives juraient avec le verre. Chromium garde le clic, moitié haute
+/* Flèches de nombre dessinées : les natives juraient avec le thème. Chromium garde le clic, moitié haute
    pour monter, moitié basse pour descendre. Firefox ne permet pas de les styler : elles y sont masquées. */
 .input[type='number'] {
   position: relative;
@@ -451,7 +389,7 @@ textarea.input {
   background-color: var(--surface-2);
   opacity: 1;
 }
-/* Flèche dessinée : celle du navigateur jurait avec le verre et variait selon le système. */
+/* Flèche dessinée : celle du navigateur jurait avec le thème et variait selon le système. */
 select.input {
   appearance: none;
   padding-right: var(--space-8);
@@ -484,10 +422,10 @@ select.input {
     overscroll-behavior: contain;
     margin: var(--space-1) 0;
     padding: var(--space-1);
-    border: 1px solid var(--glass-rim);
+    border: 1px solid var(--rim);
     border-radius: var(--radius-sm);
     background: var(--picker-bg);
-    box-shadow: var(--glass-shadow);
+    box-shadow: var(--shadow);
     color: var(--text);
   }
   select.input option {
@@ -546,7 +484,6 @@ select.input {
 .segmented button[aria-pressed='true'] {
   background: var(--accent-fill);
   color: var(--accent-contrast);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
 }
 
 /* ---- Boutons supplémentaires ------------------------------------------------------------------ */
@@ -555,12 +492,10 @@ select.input {
   padding: 0 var(--space-3);
   font-size: 0.9375rem;
 }
-/* Même goutte claire : la lueur rosée du bas signale l'action, sans crier. */
 .btn-danger {
-  background: var(--drop-clear), linear-gradient(180deg, transparent 55%, rgb(255 120 140 / 0.22));
+  background: var(--surface-2);
   color: var(--loss);
-  border-color: var(--glass-rim);
-  box-shadow: var(--drop-edge);
+  border-color: var(--rim);
 }
 .btn-link {
   height: auto;
@@ -651,11 +586,10 @@ dialog.modal {
   max-height: calc(100dvh - 2 * var(--space-4));
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--glass-rim);
+  border: 1px solid var(--rim);
   border-radius: var(--radius);
-  background: var(--glass-sheen), var(--surface);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow), var(--glass-edge);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow);
   color: var(--text);
 }
 /* Le contenu défile à l'intérieur : la barre reste dans la lame, loin des coins arrondis. */
@@ -665,7 +599,6 @@ dialog.modal[open] {
 }
 dialog.modal::backdrop {
   background: var(--backdrop);
-  backdrop-filter: blur(6px);
 }
 .modal-head {
   display: flex;
@@ -728,43 +661,20 @@ fieldset.group legend {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn {
+  .btn,
+  .surface,
+  .card,
+  .surface::after,
+  .card::after {
     transition: none;
   }
   .btn:active:not(:disabled) {
     transform: none;
   }
 }
-
-/* Là où l'on survole, les cartes montrent le fond déjà flouté au lieu de le calculer en direct : chaque
-   surface en backdrop-filter étend la zone redessinée à ses voisines, et Chromium coupait alors le
-   flou d'une carte en plein milieu au survol de la barre (bande sombre à bord net). Le critère est le
-   survol, pas la largeur : une fenêtre étroite reste exposée, alors qu'un écran tactile ne l'est pas
-   et gère mal background-attachment: fixed. .glass-live garde le vrai flou, pour une surface sous
-   laquelle le contenu défile. Image de fond simplement floutée, la teinte vient de --surface. */
+/* La gouttière de défilement compte dans le retrait droit : les deux marges restent égales. Hors écrans
+   tactiles, dont la barre flotte au-dessus du contenu sans gouttière. */
 @media (hover: hover) and (pointer: fine) {
-  .card,
-  .glass:not(.glass-live) {
-    isolation: isolate;
-    background: url('~/assets/img/fond-rubans-flou.webp') center / cover fixed;
-    backdrop-filter: none;
-  }
-  .card::before,
-  .glass:not(.glass-live)::before {
-    background: var(--glass-sheen), var(--surface);
-  }
-  /* Même verre pour la fenêtre, et pas de flou sous elle : il rejouerait la même coupure au survol. */
-  dialog.modal {
-    background:
-      var(--glass-sheen),
-      var(--surface),
-      url('~/assets/img/fond-rubans-flou.webp') center / cover fixed;
-    backdrop-filter: none;
-  }
-  dialog.modal::backdrop {
-    backdrop-filter: none;
-  }
-  /* La gouttière de défilement compte dans le retrait droit : les deux marges restent égales. */
   .modal-body {
     padding-right: calc(var(--modal-padding) - var(--scrollbar-size));
   }

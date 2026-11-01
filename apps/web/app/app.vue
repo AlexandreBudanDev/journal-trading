@@ -1,5 +1,12 @@
+<script setup lang="ts">
+useSurfaceLight()
+</script>
+
 <template>
-  <NuxtLayout>
-    <NuxtPage />
-  </NuxtLayout>
+  <AppBackground />
+  <div class="app-layer">
+    <NuxtLayout>
+      <NuxtPage />
+    </NuxtLayout>
+  </div>
 </template>
