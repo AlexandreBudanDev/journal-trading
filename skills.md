@@ -93,7 +93,7 @@ journal-trading/
 - **Validation** : toute entrée HTTP passe par un schéma Zod déclaré sur la route. Les schémas réutilisés
   par le front vivent dans `packages/shared/src/schemas/`.
 - **Calculs métier** (risque, R, espérance) : uniquement dans `packages/shared/src/trading/metrics.ts`,
-  fonctions pures testées. Les sessions de trading vivent dans `sessions.ts`, à côté. **Jamais stockés en base** (valeurs dérivées).
+  fonctions pures testées. Les sessions de trading vivent dans `sessions.ts`, les statistiques dans `statistics.ts`, à côté. **Jamais stockés en base** (valeurs dérivées).
 - **Devises** : la valeur du point est dans la devise de l'actif, les montants restitués et les frais en
   euros. Le taux de change est figé sur chaque trade (ADR-013) ; le front n'effectue aucune conversion.
 - **Zod** : pas de `.default()` dans un schéma passé à `.partial()`, Zod 4 les appliquerait à chaque mise à jour.
@@ -138,6 +138,9 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Accessibilité (ADR-017) : un réglage passe par `usePreferences` et un attribut de `<html>`, traité dans `accessibility.css` en redéfinissant des jetons. Pour rester à l'échelle du texte (100 à 200 %) : largeurs de grille en `rem`, seuils de page en `@container page (… rem)` plutôt qu'en `@media`, rien en `position: fixed` dans `.content`. Toujours relire à 200 % en 390 px, à l'œil : les mesures de débordement ne voient pas tout.
 - Un gain ou une perte passe par `.gain`, `.loss`, `.badge-gain`, `.badge-loss` : c'est là que se posent les symboles ▲ ▼ (`.no-signal` s'il y a déjà un symbole). Animation au JavaScript : consulter `useReducedMotion`.
 
+- Graphiques : SVG redessiné à la largeur mesurée (`useChartNavigation`), sans bibliothèque (ADR-019). Aplats en `--chart-gain` et `--chart-loss`, texte en jetons de texte, une vue tableau, et lecture au clavier par les flèches. Valider toute nouvelle couleur de graphique avec le validateur de palette.
+- Filtres d'une liste de séances : `useJournalFilters`, portés par l'adresse.
+
 ### Sécurité (non négociable)
 
 - Aucun secret dans le code ni dans Git : `.env` (ignoré), modèle dans `.env.example`.
@@ -156,6 +159,7 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 | `POST`, `PATCH /api/{setups,emotions}[/:id]` | Idem pour setups et émotions                                 |
 | `GET /api/days?from&to`                      | Historique (90 jours par défaut, 366 au maximum)             |
 | `GET /api/journal`                           | Page Journal : filtres, pagination, totaux du filtre         |
+| `GET /api/stats?…&timeZone`                  | Statistiques, mêmes filtres que le Journal                   |
 | `GET`, `PUT /api/days/:date`                 | Séance : plan, bilan, trades et résumé calculé               |
 | `POST /api/trades`                           | Créer un trade (crée la journée si besoin)                   |
 | `GET /api/fx-rates?currency&date`            | Taux BCE en euros à cette date (`null` si indisponible)      |
@@ -222,7 +226,7 @@ aucun secret dans Git (`deploy/.env`).
 | --- | ----------------------------- | ------------------ |
 | 1   | Fondations                    | ✅ Terminé         |
 | 2   | MVP journal                   | ✅ Terminé         |
-| 3   | Tableau de bord               | À faire            |
+| 3   | Tableau de bord               | ✅ Terminé         |
 | 4   | Serveur MCP (bilan IA)        | À faire            |
 | 5   | Hébergement (plateforme) | 🟡 Prêt à déployer |
 | 5b  | PWA (installable sur mobile)  | À la mise en ligne |
