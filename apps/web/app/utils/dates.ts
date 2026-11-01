@@ -40,6 +40,17 @@ export function formatShortDate(isoDate: string): string {
   }).format(new Date(y, m - 1, d))
 }
 
+/** Avec l'année : un historique complet couvre plusieurs années, et « lun. 21/09 » ne suffit plus. */
+export function formatDateWithYear(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number]
+  return new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+  }).format(new Date(y, m - 1, d))
+}
+
 /** Combine une date de séance et une heure « HH:MM » locales en instant ISO. */
 export function toIsoInstant(isoDate: string, time: string): string {
   return new Date(`${isoDate}T${time}:00`).toISOString()
