@@ -134,10 +134,10 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   height: 240px;
   margin: var(--space-1) 0;
   padding: var(--space-1);
-  border: 1px solid var(--glass-rim);
+  border: 1px solid var(--rim);
   border-radius: var(--radius-sm);
   background: var(--picker-bg);
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--shadow);
   color: var(--text);
 }
 .picker:popover-open {

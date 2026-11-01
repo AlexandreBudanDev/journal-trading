@@ -1,6 +1,9 @@
 <script setup lang="ts">
 const { user, logout } = useAuth()
 
+/** Monogramme du compte : l'API ne connaît que l'e-mail. */
+const initial = computed(() => user.value?.email.charAt(0).toUpperCase() ?? '')
+
 const route = useRoute()
 const navigation = computed(() => [
   // « Aujourd'hui » reste actif sur toute page de séance, quel que soit le jour affiché.
@@ -13,7 +16,7 @@ const navigation = computed(() => [
 
 <template>
   <div class="shell">
-    <header class="topbar glass glass-live">
+    <header class="topbar">
       <NuxtLink to="/" class="brand">Journal<span>.</span></NuxtLink>
       <nav aria-label="Navigation principale">
         <NuxtLink
@@ -28,7 +31,16 @@ const navigation = computed(() => [
         </NuxtLink>
       </nav>
       <div class="account">
-        <span class="email">{{ user?.email }}</span>
+        <NuxtLink
+          to="/profil"
+          class="monogram"
+          :class="{ active: route.path === '/profil' }"
+          :aria-current="route.path === '/profil' ? 'page' : undefined"
+          aria-label="Profil"
+          title="Profil"
+        >
+          {{ initial }}
+        </NuxtLink>
         <button type="button" class="btn btn-ghost" @click="logout">Déconnexion</button>
       </div>
     </header>
@@ -50,9 +62,13 @@ const navigation = computed(() => [
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  /* Barre flottante sur toute la largeur de la fenêtre, avec la même marge que la page. */
-  margin: var(--space-3) var(--space-6) 0;
-  padding: var(--space-3) var(--space-5);
+  /* Capsule flottante, centrée : opaque, car le contenu défile dessous. */
+  width: min(1120px, 100% - 2 * var(--space-6));
+  margin: var(--space-3) auto 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  background: var(--bar);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-in);
   position: sticky;
   top: var(--space-3);
   z-index: 10;
@@ -97,10 +113,30 @@ nav {
   align-items: center;
   gap: var(--space-3);
 }
-.email {
-  color: var(--text-muted);
-  font-size: 0.9375rem;
+.monogram {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  border: 1px solid var(--rim);
+  border-radius: 50%;
+  background: var(--accent-fill);
+  color: var(--accent-contrast);
+  font-size: 1rem;
   font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.monogram:hover {
+  border-color: var(--accent);
+}
+.monogram:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.monogram.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 .content {
   width: 100%;
@@ -114,6 +150,7 @@ nav {
   .topbar {
     flex-wrap: wrap;
     gap: var(--space-2);
+    width: auto;
     margin: var(--space-2) var(--space-4) 0;
     padding: var(--space-2) var(--space-3);
     top: var(--space-2);
@@ -129,13 +166,14 @@ nav {
     padding: 0 var(--space-2);
     font-size: 0.875rem;
   }
-  .email {
-    display: none;
-  }
   .account .btn {
     height: var(--control-sm);
     padding: 0 var(--space-3);
     font-size: 0.875rem;
+  }
+  .monogram {
+    width: var(--control-sm);
+    height: var(--control-sm);
   }
   .content {
     padding: var(--space-4);

@@ -42,7 +42,7 @@ const peak = computed(() =>
 const currentHour = computed(() => props.now.getHours())
 
 const cellStyle = (count: number): Record<string, string> => ({
-  background: `color-mix(in srgb, var(--sand) ${LEVELS[count] ?? 100}%, var(--picker-bg))`,
+  background: `color-mix(in srgb, var(--accent) ${LEVELS[count] ?? 100}%, var(--picker-bg))`,
 })
 const cellTitle = (hour: number, count: number): string =>
   `${pad(hour)} : ${count} session${count > 1 ? 's' : ''}`

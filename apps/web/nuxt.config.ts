@@ -11,7 +11,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-10-01',
   ssr: false,
   devtools: { enabled: true },
-  css: ['@fontsource-variable/plus-jakarta-sans/index.css', '~/assets/css/main.css'],
+  css: ['@fontsource-variable/inter-tight/index.css', '~/assets/css/main.css'],
   typescript: { strict: true, typeCheck: false },
   app: {
     head: {
