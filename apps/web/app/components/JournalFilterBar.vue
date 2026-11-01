@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { JournalFilterState } from '~/composables/useJournalFilters'
 import {
   JOURNAL_LIMIT_STATES,
   JOURNAL_NOTES,
@@ -6,19 +7,6 @@ import {
   JOURNAL_PLAN_STATES,
   TRADE_DIRECTIONS,
 } from '@tj/shared'
-
-/** Valeurs des filtres : chaîne vide = non filtré, comme l'option « Tous » d'une liste. */
-export interface JournalFilterState {
-  period: string
-  outcome: string
-  instrumentId: string
-  setupId: string
-  emotionId: string
-  direction: string
-  plan: string
-  limits: string
-  notes: string
-}
 
 const props = defineProps<{ modelValue: JournalFilterState }>()
 const emit = defineEmits<{ 'update:modelValue': [value: JournalFilterState]; reset: [] }>()

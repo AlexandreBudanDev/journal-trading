@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { journalFiltersSchema, journalQuerySchema, type JournalPage } from '@tj/shared'
-import type { JournalFilterState } from '~/components/JournalFilterBar.vue'
+import type { JournalPage } from '@tj/shared'
 
 /**
  * Historique des séances, filtré et paginé par l'API. L'adresse porte l'état de la page : le retour
@@ -8,48 +7,10 @@ import type { JournalFilterState } from '~/components/JournalFilterBar.vue'
  */
 useHead({ title: 'Journal · Journal de trading' })
 
+const { filters, paging, apiFilters, isHere, FILTER_KEYS, onFilters, resetFilters, queryFor } =
+  useJournalFilters()
 const route = useRoute()
 const router = useRouter()
-
-const FILTER_KEYS = [
-  'outcome',
-  'instrumentId',
-  'setupId',
-  'emotionId',
-  'direction',
-  'plan',
-  'limits',
-  'notes',
-] as const
-
-const NO_FILTERS: JournalFilterState = {
-  period: 'all',
-  outcome: '',
-  instrumentId: '',
-  setupId: '',
-  emotionId: '',
-  direction: '',
-  plan: '',
-  limits: '',
-  notes: '',
-}
-
-/** Une adresse modifiée à la main ne doit pas casser la page : ce qui est invalide est ignoré. */
-const filters = computed<JournalFilterState>(() => {
-  const state = { ...NO_FILTERS }
-  if (JOURNAL_PERIODS.some(({ id }) => id === route.query.period)) {
-    state.period = String(route.query.period)
-  }
-  for (const key of FILTER_KEYS) {
-    const parsed = journalFiltersSchema.shape[key].safeParse(route.query[key])
-    if (parsed.success && parsed.data) state[key] = parsed.data
-  }
-  return state
-})
-const paging = computed(() => ({
-  page: journalQuerySchema.shape.page.catch(1).parse(route.query.page),
-  pageSize: journalQuerySchema.shape.pageSize.catch(25).parse(route.query.pageSize),
-}))
 
 const result = ref<JournalPage | null>(null)
 const error = ref<string | null>(null)
@@ -59,13 +20,10 @@ let lastRequest = 0
 
 async function load(): Promise<void> {
   const request = (lastRequest += 1)
-  const { period, ...values } = filters.value
-  const range = JOURNAL_PERIODS.find(({ id }) => id === period)?.range(todayIso()) ?? {}
-  const query = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''))
   loading.value = true
   try {
     const page = await api<JournalPage>('/journal', {
-      query: { ...query, ...range, ...paging.value },
+      query: { ...apiFilters.value, ...paging.value },
     })
     if (request !== lastRequest) return
     result.value = page
@@ -81,30 +39,10 @@ async function load(): Promise<void> {
 watch(
   () => route.query,
   () => {
-    // Le changement d'adresse vers une séance passe aussi ici, juste avant de quitter la page.
-    if (route.path === '/journal') void load()
+    if (isHere()) void load()
   },
   { immediate: true },
 )
-
-/** Adresse sans les valeurs par défaut : elle reste lisible et courte. */
-function queryFor(state: JournalFilterState, page: number, pageSize: number) {
-  const { period, ...values } = state
-  return {
-    ...Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '')),
-    ...(period !== 'all' && { period }),
-    ...(page > 1 && { page: String(page) }),
-    ...(pageSize !== 25 && { pageSize: String(pageSize) }),
-  }
-}
-
-// Changer de filtre remplace l'entrée d'historique et repart en page 1 ; changer de page en crée une.
-function onFilters(state: JournalFilterState): void {
-  void router.replace({ query: queryFor(state, 1, paging.value.pageSize) })
-}
-function resetFilters(): void {
-  void router.replace({ query: queryFor(NO_FILTERS, 1, paging.value.pageSize) })
-}
 
 const results = ref<HTMLElement | null>(null)
 async function onPage(page: number): Promise<void> {

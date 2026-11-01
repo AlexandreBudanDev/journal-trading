@@ -33,6 +33,10 @@
   --gain: #9dc4a6;
   --loss: #c9a493;
   --warn: #d9c08a;
+  /* Aplats des graphiques. Sauge et terre cuite, assez proches, conviennent à du texte signé, pas à
+     deux surfaces à comparer : voir ADR-019. */
+  --chart-gain: #2ba58c;
+  --chart-loss: #d9673c;
 
   /* Fond animé et reflet des surfaces : canaux RGB, lus par AppBackground. */
   --ribbon: 176 206 182;
@@ -525,6 +529,66 @@ select.input {
   color: var(--accent);
   cursor: pointer;
   font: inherit;
+}
+
+/* ---- Graphiques ------------------------------------------------------------------------------- */
+.chart {
+  position: relative;
+  z-index: 1;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.chart svg:focus-visible {
+  outline-offset: 4px;
+}
+.chart-axis {
+  fill: var(--text-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.chart-zero {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+}
+.chart-tooltip {
+  position: absolute;
+  z-index: 5;
+  width: max-content;
+  max-width: min(16rem, 100%);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rim);
+  border-radius: var(--radius-sm);
+  background: var(--picker-bg);
+  box-shadow: var(--shadow);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+.chart-tooltip strong {
+  display: block;
+  font-size: 1rem;
+}
+.chart-data {
+  position: relative;
+  z-index: 1;
+  margin-top: var(--space-3);
+}
+.chart-data summary {
+  width: max-content;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chart-data[open] summary {
+  margin-bottom: var(--space-3);
 }
 
 /* ---- Tableaux --------------------------------------------------------------------------------- */
