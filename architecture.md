@@ -40,7 +40,7 @@ fx_rates (cache des taux BCE, commun à tous)
 
 | Table                               | Rôle                                                                                |
 | ----------------------------------- | ----------------------------------------------------------------------------------- |
-| `users`                             | Compte (e-mail normalisé en minuscules, hash Argon2id)                              |
+| `users`                             | Compte (e-mail en minuscules, hash Argon2id, nom, préférences)                      |
 | `sessions`                          | Sessions actives ; stocke le **SHA-256** du jeton, jamais le jeton                  |
 | `trading_days`                      | Une ligne par jour de séance : plan (contexte, limites, énergie) et bilan           |
 | `trades`                            | Exécution (prix, stop, quantité, sortie, frais) + partie humaine (raison, émotion…) |
@@ -125,6 +125,18 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
   restauration par `deploy/restore-db.sh`, atomique, API arrêtée pendant l'opération.
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
+
+### ADR-017 — Profil, préférences du compte et accessibilité
+
+- **Préférences** : un seul document `users.preferences` (jsonb), lu et écrit d'un bloc, sans requête dessus : une colonne par réglage aurait imposé une migration à chaque ajout. Le schéma et les défauts sont dans `@tj/shared` ; `normalizePreferences` relit clé par clé, si bien qu'un réglage retiré ne fait jamais échouer une connexion.
+- **Application** : `preferenceAttributes` traduit les réglages en attributs de `<html>`, exploités par `accessibility.css`, qui redéfinit surtout des jetons. Les composants n'ont donc rien à savoir, et les valeurs par défaut ne posent aucun attribut. Un script inline de `nuxt.config.ts` reprend ces attributs du `localStorage` avant le premier rendu : une personne malvoyante ne voit pas passer la page en petit texte. Son empreinte entre dans la CSP comme les autres (ADR-006).
+- **Synchronisation** : effet immédiat, enregistrement 300 ms plus tard ; le serveur fait foi à la connexion, sauf changement local en attente. Les réglages valent donc sur tous les appareils, y compris la vue des sessions, qui quitte le `localStorage` dédié de l'ADR-015.
+- **Système** : un souhait du système (mouvement, contraste, transparence) s'ajoute au réglage et ne se contredit pas ; l'interrupteur s'affiche actif et verrouillé.
+- **Taille du texte** : jusqu'à 200 % (WCAG 1.4.4), par un multiplicateur de la taille racine. Une media query en px ne voit pas ce changement : les seuils des pages deviennent des requêtes de conteneur en rem sur `.content` (`container: page`), et les largeurs fixes des grilles passent en rem. À 150 % et plus, la barre passe à la ligne et cesse de coller en haut. Rien en `position: fixed` dans `.content` : un conteneur de requête peut en capter le repère (le message d'enregistrement du profil passe par `Teleport`).
+- **Daltonisme** : palettes de gains et pertes dédiées, avec symboles ▲ ▼ forcés, car la couleur seule n'y suffit pas. Vérification par simulation (matrices de Machado 2009, sévérité 100 %) : l'écart ΔE entre gain et perte tombe à 7-8 en protanopie et deutéranopie avec la palette d'origine, et passe à 93-100 avec le bleu et l'orange ; en tritanopie, 103 avec le turquoise et le rose. Tous au moins à 7,6:1 sur les cartes. En achromatopsie, toute teinte disparaît et clarté plus symbole portent l'information.
+- **Polices de lecture** : Atkinson Hyperlegible et OpenDyslexic (`@fontsource`, licence OFL), hébergées avec l'app ; le navigateur ne les télécharge que si le réglage les utilise.
+- **Mot de passe** : changement et révocation des autres sessions dans une même transaction, pour chasser quiconque l'aurait volé. Un mot de passe erroné répond 400 et non 401 : la session reste valide. Les routes qui testent un mot de passe ont le plafond de la connexion. Pas de suppression de compte depuis l'app : sans inscription, elle ne se rattraperait pas.
+- **Écarté** : liste détaillée des appareils (il faudrait stocker et analyser le User-Agent pour un seul utilisateur), photo de profil (téléversement et stockage pour un simple monogramme).
 
 ### ADR-016 — Direction Monolithe : noir, vert anglais et fond animé
 

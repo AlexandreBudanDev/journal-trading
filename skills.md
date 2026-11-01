@@ -47,7 +47,7 @@ journal-trading/
 │   │   │   ├── db/               # Client, schéma Drizzle, runner de migrations
 │   │   │   ├── modules/<domaine>/  # Un dossier par domaine métier (voir §4) :
 │   │   │   │                       #   auth, health, referentials (actifs, setups, émotions),
-│   │   │   │                       #   journal (journées et trades), fx (taux BCE)
+│   │   │   │                       #   journal (journées et trades), fx (taux BCE), profile (compte)
 │   │   │   ├── shared/           # Erreurs typées, gestionnaire d'erreurs, garde d'origine
 │   │   │   └── cli/              # Scripts d'administration (création de compte)
 │   │   └── test/                 # Tests d'intégration (app.inject + Postgres réel)
@@ -59,7 +59,7 @@ journal-trading/
 │       │   ├── composables/      # État partagé (useAuth…)
 │       │   ├── components/
 │       │   ├── utils/            # Client API, helpers (auto-importés)
-│       │   └── assets/css/       # main.css : jetons de design
+│       │   └── assets/css/       # main.css : jetons de design ; accessibility.css : réglages du compte
 │       ├── Caddyfile             # Caddy du conteneur web : statique, CSP, routage /api
 │       └── scripts/csp.mjs       # Génère la CSP (empreintes des scripts inline) au build
 ├── packages/
@@ -135,6 +135,9 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Style Monolithe (ADR-016), police Inter Tight : classe `.surface` ou `.card` pour une surface. Pas de `backdrop-filter`. `--accent` pour le texte et les contours, `--accent-fill` pour les aplats sous `--accent-contrast`.
   Thème sombre : noir verdi, vert anglais, sauge, ivoire, jetons dans `main.css`. Toute nouvelle couleur doit tenir 4,5:1 sur une surface. Le fond animé est dans `AppBackground`, le reflet dans `useSurfaceLight`.
 
+- Accessibilité (ADR-017) : un réglage passe par `usePreferences` et un attribut de `<html>`, traité dans `accessibility.css` en redéfinissant des jetons. Pour rester à l'échelle du texte (100 à 200 %) : largeurs de grille en `rem`, seuils de page en `@container page (… rem)` plutôt qu'en `@media`, rien en `position: fixed` dans `.content`. Toujours relire à 200 % en 390 px, à l'œil : les mesures de débordement ne voient pas tout.
+- Un gain ou une perte passe par `.gain`, `.loss`, `.badge-gain`, `.badge-loss` : c'est là que se posent les symboles ▲ ▼ (`.no-signal` s'il y a déjà un symbole). Animation au JavaScript : consulter `useReducedMotion`.
+
 ### Sécurité (non négociable)
 
 - Aucun secret dans le code ni dans Git : `.env` (ignoré), modèle dans `.env.example`.
@@ -156,6 +159,12 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 | `POST /api/trades`                           | Créer un trade (crée la journée si besoin)                   |
 | `GET /api/fx-rates?currency&date`            | Taux BCE en euros à cette date (`null` si indisponible)      |
 | `PATCH`, `DELETE /api/trades/:id`            | Modifier (cohérence vérifiée sur l'état fusionné), supprimer |
+| `PATCH /api/profile`                         | Nom affiché                                                  |
+| `PUT /api/profile/preferences`               | Réglages d'affichage et d'accessibilité, d'un bloc           |
+| `POST /api/profile/email`                    | Changer l'e-mail (mot de passe requis, plafonné)             |
+| `POST /api/profile/password`                 | Changer le mot de passe, révoque les autres sessions         |
+| `GET /api/profile/security`                  | Dates du compte, nombre d'autres sessions                    |
+| `DELETE /api/profile/sessions`               | Déconnecter les autres appareils                             |
 
 Toute route privée : `onRequest: app.requireAuth` (authentification **avant** la validation), filtre
 `user_id` dans le repository, et vérification que les références (actif, setup, émotion) appartiennent
