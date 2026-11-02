@@ -112,9 +112,12 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 
 ### ADR-009 — Bilan IA via un serveur MCP (itération 4)
 
-- **Décision** : l'API exposera un serveur MCP en lecture seule (journées, trades, statistiques),
-  authentifié par jeton dédié, connecté à Claude comme connecteur personnalisé.
-- **Pourquoi** : bilan conversationnel sans coût d'API ni copier-coller ; données non modifiables par l'IA.
+- **Décision** : l'API exposera un serveur MCP authentifié par jeton dédié, connecté à Claude comme connecteur
+  personnalisé. Lecture des journées, trades et statistiques ; une seule écriture, `save_trade_review`, pour ses retours.
+- **Pourquoi** : bilan conversationnel sans coût d'API ni copier-coller. Claude n'écrit que dans une table à part, affichée
+  comme venant de lui sur l'écran d'analyse : il ne peut modifier ni trade, ni plan, ni bilan.
+- **Authentification** : OAuth est le mode standard des connecteurs de claude.ai ; le jeton fixe passe par une option en
+  bêta, réservée à certaines organisations. Choix à trancher à la mise en ligne, le jeton suffit pour Claude Code.
 
 ### ADR-010 — Déploiement sur la plateforme
 
