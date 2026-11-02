@@ -170,7 +170,7 @@ async function onSubmit(): Promise<void> {
   gap: var(--space-6);
 }
 .day-form.has-side {
-  grid-template-columns: minmax(0, 1fr) minmax(min(17.3rem, 100%), 21.3rem);
+  grid-template-columns: minmax(0, 1fr) minmax(min(17.3rem, 100%), var(--plan-side-width));
   align-items: stretch;
 }
 /* Deux champs d'analyse côte à côte ; le dernier s'étire pour finir au niveau du panneau latéral. */
@@ -192,12 +192,12 @@ async function onSubmit(): Promise<void> {
   border-radius: 16px;
 }
 .side-panel .form-grid {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(var(--plan-side-columns), minmax(0, 1fr));
   gap: var(--space-4);
 }
 .side-title {
   margin: 0 0 var(--space-4);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 .side-panel .segmented {

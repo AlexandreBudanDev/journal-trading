@@ -46,10 +46,10 @@ defineProps<{ summary: DaySummary }>()
   display: grid;
   align-content: start;
   gap: var(--space-1);
-  padding: var(--space-5);
+  padding: var(--tile-padding);
 }
 .label {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -61,7 +61,7 @@ defineProps<{ summary: DaySummary }>()
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 550;
   color: var(--text-muted);
 }

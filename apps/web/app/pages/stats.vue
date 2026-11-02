@@ -266,10 +266,10 @@ const filtered = computed(
   display: grid;
   align-content: start;
   gap: var(--space-1);
-  padding: var(--space-5);
+  padding: var(--tile-padding);
 }
 .label {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -278,7 +278,7 @@ const filtered = computed(
   font-weight: 800;
 }
 .sub {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 550;
   color: var(--text-muted);
 }

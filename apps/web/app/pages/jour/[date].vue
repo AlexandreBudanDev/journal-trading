@@ -286,13 +286,9 @@ const reviewFields: DayField[] = [
   display: grid;
   gap: var(--space-3);
   position: sticky;
-  /* Barre flottante + son décalage + le même espace qu'entre les cartes. */
-  top: 100px;
-  /* Reste fixe et tient dans la fenêtre ; sur un écran très bas, elle défile sur elle-même plutôt que
-     de laisser son bas hors d'atteinte. */
-  max-height: calc(100dvh - 124px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  /* Barre flottante + son décalage + le même espace qu'entre les cartes. Jamais de défilement interne :
+     dans une fenêtre trop basse, le bas de la colonne apparaît en fin de page. */
+  top: calc(var(--control) + 2 * var(--space-2) + 14px + var(--space-6));
 }
 .day-main {
   grid-area: main;
@@ -316,8 +312,6 @@ const reviewFields: DayField[] = [
   .day-aside {
     gap: var(--space-4);
     position: static;
-    max-height: none;
-    overflow-y: visible;
   }
   .day-aside:not(.open) {
     display: none;

@@ -25,7 +25,7 @@ const MAX_BAR = 24
 const { root, width, active, onKeydown, clear } = useChartNavigation(() => props.items.length)
 
 const font = computed(() => (width.value ? rootFontSize() : 15))
-const height = computed(() => 13 * font.value)
+const height = computed(() => 11 * font.value)
 const margin = computed(() => ({
   top: 8,
   right: 4,

@@ -64,6 +64,12 @@
   /* Rythme : 4 px de base, mêmes hauteurs de contrôles et mêmes retraits sur tous les écrans.
      Les contrôles grandissent avec le texte, sans passer sous leur minimum (accessibility.css). */
   --text-scale: 1;
+  --text-sm: 0.875rem;
+  --tile-padding: var(--space-5);
+  --calendar-cell-ratio: 1;
+  --dial-size: 11.2rem;
+  --plan-side-width: 21.3rem;
+  --plan-side-columns: 1;
   --control-min: 44px;
   --control-sm-min: 34px;
   --control: max(var(--control-min), calc(1.5rem + 20px));
@@ -355,7 +361,7 @@ select.input option {
   color: var(--text-muted);
 }
 .hint {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 550;
   color: var(--text-muted);
 }
@@ -472,7 +478,7 @@ select.input {
   }
 }
 .field-error {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--loss);
 }
 .input[aria-invalid='true'] {
@@ -547,7 +553,7 @@ select.input {
 }
 .chart-axis {
   fill: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 .chart-grid {
@@ -568,7 +574,7 @@ select.input {
   border-radius: var(--radius-sm);
   background: var(--picker-bg);
   box-shadow: var(--shadow);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   pointer-events: none;
 }
 .chart-tooltip strong {
@@ -583,7 +589,7 @@ select.input {
 .chart-data summary {
   width: max-content;
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -624,7 +630,7 @@ table.data tfoot tr:last-child th {
 }
 table.data th {
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 table.data td.num,
@@ -644,7 +650,7 @@ table.data tr.clickable {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   background: var(--surface-2);
   color: var(--text-muted);
@@ -741,6 +747,37 @@ fieldset.group legend {
   }
   dialog.modal {
     --modal-padding: var(--space-4);
+  }
+}
+
+/* Écran de portable (MacBook) : la hauteur manque, pas la largeur. La base du texte et les jetons se
+   resserrent, et tout ce qui est en rem suit. Réservé à la souris : au doigt, une tablette garde ses 44 px. */
+@media (min-width: 721px) and (max-height: 1100px) and (pointer: fine) {
+  :root {
+    /* Sous 100 % (réglage du profil), les retraits et les contrôles suivent le texte : un vrai dézoom. */
+    --shrink: min(1, var(--text-scale));
+    --space-4: calc(12px * var(--shrink));
+    --space-5: calc(16px * var(--shrink));
+    --space-6: calc(16px * var(--shrink));
+    --space-8: calc(24px * var(--shrink));
+    --control-min: calc(32px * var(--shrink));
+    --control-sm-min: calc(28px * var(--shrink));
+    --control: max(var(--control-min), calc(1.5rem + 10px));
+    --control-sm: max(var(--control-sm-min), calc(1.5rem + 6px));
+    --row-height: calc(32px * var(--shrink));
+    /* 13 px minimum à 100 % ; en dessous, seulement si la personne le choisit dans son profil. */
+    --text-sm: max(calc(13px * var(--text-scale)), 0.875rem);
+    --tile-padding: var(--space-4);
+    --calendar-cell-ratio: 1.45;
+    --dial-size: 9rem;
+    --plan-side-width: 26rem;
+    --plan-side-columns: 2;
+  }
+  html {
+    font-size: calc(14px * var(--text-scale));
+  }
+  textarea.input {
+    min-height: 64px;
   }
 }
 

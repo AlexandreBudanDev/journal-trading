@@ -91,7 +91,7 @@ p {
 .eyebrow,
 .next,
 .peak {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 .eyebrow {
@@ -123,7 +123,7 @@ p {
   display: flex;
   justify-content: space-between;
   margin-top: var(--space-1);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 .peak {

@@ -200,12 +200,12 @@ nav {
   /* Les quatre liens tiennent sur 390 px, sans défilement caché. */
   .nav-link {
     padding: 0 var(--space-2);
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
   }
   .account .btn {
     height: var(--control-sm);
     padding: 0 var(--space-3);
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
   }
   .monogram {
     width: var(--control-sm);

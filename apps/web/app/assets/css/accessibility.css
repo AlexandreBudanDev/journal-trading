@@ -5,6 +5,15 @@
  */
 
 /* ---- Taille du texte -------------------------------------------------------------------------- */
+html[data-text-scale='75'] {
+  --text-scale: 0.75;
+}
+html[data-text-scale='80'] {
+  --text-scale: 0.8;
+}
+html[data-text-scale='90'] {
+  --text-scale: 0.9;
+}
 html[data-text-scale='115'] {
   --text-scale: 1.15;
 }

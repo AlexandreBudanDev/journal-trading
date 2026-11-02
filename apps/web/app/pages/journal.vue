@@ -211,7 +211,7 @@ const plural = (count: number, word: string): string => `${count} ${word}${count
   margin: 0 0 var(--space-4);
 }
 dt {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 dd {

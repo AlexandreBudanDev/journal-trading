@@ -80,7 +80,7 @@ const isDefault = computed(() =>
           <h3 id="a11y-text">Texte et lecture</h3>
           <PreferenceChoice
             legend="Taille du texte"
-            hint="Les boutons et les champs grandissent avec le texte."
+            hint="Les boutons et les champs suivent le texte. Sous 100 %, tout se resserre, comme un dézoom."
             :options="TEXT_OPTIONS"
             :model-value="preferences.textScale"
             @update:model-value="update({ textScale: $event })"

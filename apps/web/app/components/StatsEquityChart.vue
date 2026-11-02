@@ -4,7 +4,7 @@ import type { Statistics } from '@tj/shared'
 /** Courbe des R cumulés, trade après trade : un pas par trade, pour ne pas écraser les séances chargées. */
 const props = defineProps<{ points: Statistics['equity'] }>()
 
-const HEIGHT_REM = 19
+const HEIGHT_REM = 15
 const { root, width, active, onKeydown, clear } = useChartNavigation(() => props.points.length)
 
 const font = computed(() => (width.value ? rootFontSize() : 15))
