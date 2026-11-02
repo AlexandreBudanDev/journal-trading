@@ -20,6 +20,13 @@ const instrumentFields = {
   /** Valeur d'un point pour 1 unité, dans la devise de l'actif. */
   pointValue: z.number().positive('Doit être positive.').max(1_000_000),
   currency: z.enum(CURRENCIES),
+  /** Identifiant de l'actif chez la source de bougies : il diffère souvent du symbole du courtier. */
+  marketSymbol: z
+    .string()
+    .trim()
+    .max(32, '32 caractères maximum.')
+    .regex(/^[A-Za-z0-9_.-]+$/, 'Lettres, chiffres, tiret, point ou tiret bas.')
+    .nullish(),
 }
 
 export const instrumentInputSchema = z.object({
@@ -43,6 +50,7 @@ export const instrumentSchema = z.object({
   name: z.string().nullable(),
   pointValue: z.number(),
   currency: z.enum(CURRENCIES),
+  marketSymbol: z.string().nullable(),
   isActive: z.boolean(),
 })
 export type Instrument = z.infer<typeof instrumentSchema>

@@ -14,6 +14,10 @@ import { authPlugin } from './modules/auth/auth.plugin.js'
 import { authRoutes } from './modules/auth/auth.routes.js'
 import { AuthService } from './modules/auth/auth.service.js'
 import { fetchEcbRates, type FxProvider } from './modules/fx/ecb.js'
+import { createCapitalProvider, type CandleProvider } from './modules/market/capital.js'
+import { MarketRepository } from './modules/market/market.repository.js'
+import { marketRoutes } from './modules/market/market.routes.js'
+import { MarketService } from './modules/market/market.service.js'
 import { FxRepository } from './modules/fx/fx.repository.js'
 import { fxRoutes } from './modules/fx/fx.routes.js'
 import { FxService } from './modules/fx/fx.service.js'
@@ -35,6 +39,8 @@ export interface AppDependencies {
   db: Database
   /** Remplacée dans les tests : aucun appel réseau vers la BCE. */
   fxProvider?: FxProvider
+  /** Idem pour Capital.com. Par défaut, déduite de l'environnement : absente sans identifiants. */
+  candleProvider?: CandleProvider
 }
 
 /**
@@ -45,6 +51,7 @@ export async function buildApp({
   env,
   db,
   fxProvider = fetchEcbRates,
+  candleProvider = createCapitalProvider(env),
 }: AppDependencies): Promise<FastifyInstance> {
   // 1. Instance et validation Zod
   const app = Fastify({
@@ -91,6 +98,7 @@ export async function buildApp({
       )
       await api.register(journalRoutes(new JournalService(new JournalRepository(db), fxService)))
       await api.register(fxRoutes(fxService))
+      await api.register(marketRoutes(new MarketService(new MarketRepository(db), candleProvider)))
       await api.register(profileRoutes(new ProfileService(new ProfileRepository(db))), {
         prefix: '/profile',
       })

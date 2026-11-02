@@ -47,7 +47,7 @@ journal-trading/
 │   │   │   ├── db/               # Client, schéma Drizzle, runner de migrations
 │   │   │   ├── modules/<domaine>/  # Un dossier par domaine métier (voir §4) :
 │   │   │   │                       #   auth, health, referentials (actifs, setups, émotions),
-│   │   │   │                       #   journal (journées et trades), fx (taux BCE), profile (compte)
+│   │   │   │                       #   journal (journées et trades), fx (taux BCE), market (bougies), profile (compte)
 │   │   │   ├── shared/           # Erreurs typées, gestionnaire d'erreurs, garde d'origine
 │   │   │   └── cli/              # Scripts d'administration (création de compte, données de test)
 │   │   └── test/                 # Tests d'intégration (app.inject + Postgres réel)
@@ -96,6 +96,8 @@ journal-trading/
   fonctions pures testées. Les sessions de trading vivent dans `sessions.ts`, les statistiques dans `statistics.ts`, à côté. **Jamais stockés en base** (valeurs dérivées).
 - **Devises** : la valeur du point est dans la devise de l'actif, les montants restitués et les frais en
   euros. Le taux de change est figé sur chaque trade (ADR-013) ; le front n'effectue aucune conversion.
+- **Bougies** : toute source passe par `CandleProvider`, le recalage par `alignCandles`. Compte démo uniquement, aucun prix
+  réel dans le dépôt ni dans les logs, et rien de redistribué (ADR-022).
 - **Zod** : pas de `.default()` dans un schéma passé à `.partial()`, Zod 4 les appliquerait à chaque mise à jour.
 - **Imports** : chemins relatifs avec extension `.js` (ESM NodeNext) ; `import type` pour les types (lint).
 - **Commentaires** : expliquer le _pourquoi_, pas le _comment_. Jalons `// 1. …` dans les fichiers longs.
@@ -167,6 +169,7 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 | `POST /api/trades`                           | Créer un trade (crée la journée si besoin)                   |
 | `GET /api/fx-rates?currency&date`            | Taux BCE en euros à cette date (`null` si indisponible)      |
 | `PATCH`, `DELETE /api/trades/:id`            | Modifier (cohérence vérifiée sur l'état fusionné), supprimer |
+| `GET /api/trades/:id/candles`                | Bougies de 5 minutes recalées sur l'entrée (ADR-022)         |
 | `PATCH /api/profile`                         | Nom affiché                                                  |
 | `PUT /api/profile/preferences`               | Réglages d'affichage et d'accessibilité, d'un bloc           |
 | `POST /api/profile/email`                    | Changer l'e-mail (mot de passe requis, plafonné)             |
@@ -237,6 +240,7 @@ aucun secret dans Git (`deploy/.env`).
 | 1   | Fondations                    | ✅ Terminé         |
 | 2   | MVP journal                   | ✅ Terminé         |
 | 3   | Tableau de bord               | ✅ Terminé         |
+| 3b  | Analyse de marché et écran    | 🟡 En cours        |
 | 4   | Serveur MCP (bilan IA)        | À faire            |
 | 5   | Hébergement (plateforme) | 🟡 Prêt à déployer |
 | 5b  | PWA (installable sur mobile)  | À la mise en ligne |
