@@ -137,9 +137,10 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
   du projet. Courbe et barres des statistiques passent à 15 et 11 rem sur tous les écrans.
 - **Page Aujourd'hui** : la colonne calendrier et sessions ne défile plus sur elle-même. Elle doit tenir entière,
   donc cases de calendrier et cadran réduits par jetons, et cadre de la séance sur deux colonnes.
-- **Dézoom** : 75, 80 et 90 % s'ajoutent aux tailles du profil. En mode portable, retraits et contrôles suivent
-  le texte (`--shrink`) ; sur grand écran, seul ce qui est en `rem` réduit. Ces tailles passent sous 13 px : c'est
-  un choix explicite de la personne, le réglage par défaut reste à 13 px minimum.
+- **Dézoom** : 75, 80 et 90 % s'ajoutent aux tailles du profil. En mode portable, les contrôles suivent le texte
+  (`--shrink`) ; sur grand écran, seul ce qui est en `rem` réduit. Les retraits (`--space-*`) ne réduisent jamais :
+  le contour intérieur des surfaces reste à 6 px, et un retrait réduit y collait le texte. Ces tailles passent sous
+  13 px : c'est un choix explicite de la personne, le réglage par défaut reste à 13 px minimum.
 - **Conséquences** : toutes les pages suivent sans retouche (1018 et 1867 px en 1512 × 760). Les contrôles restent
   indexés sur le `rem`, donc l'agrandissement du texte reste valable. Le tactile garde ses cibles de 44 px. La
   densité change si la hauteur de la fenêtre franchit le seuil.
