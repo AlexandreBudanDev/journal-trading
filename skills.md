@@ -49,7 +49,7 @@ journal-trading/
 │   │   │   │                       #   auth, health, referentials (actifs, setups, émotions),
 │   │   │   │                       #   journal (journées et trades), fx (taux BCE), profile (compte)
 │   │   │   ├── shared/           # Erreurs typées, gestionnaire d'erreurs, garde d'origine
-│   │   │   └── cli/              # Scripts d'administration (création de compte)
+│   │   │   └── cli/              # Scripts d'administration (création de compte, données de test)
 │   │   └── test/                 # Tests d'intégration (app.inject + Postgres réel)
 │   └── web/                      # Front Nuxt 4
 │       ├── app/
@@ -190,11 +190,13 @@ cp .env.example .env              # puis adapter les valeurs
 pnpm db:up                        # Postgres sur 127.0.0.1:5432
 pnpm db:migrate                   # applique les migrations
 pnpm user:create                  # crée ton compte (interactif)
+pnpm db:seed                      # compte de test et 6 mois de fausses données, réexécutable
 pnpm dev                          # API :3001 + front :3000 (proxy /api)
 
 # Développement entièrement dans Docker (même rechargement, sur http://localhost:3000)
 docker compose --profile dev up -d
 docker compose --profile dev exec dev pnpm user:create
+docker compose --profile dev exec dev pnpm db:seed
 docker compose --profile dev restart dev   # après un changement de dépendances, de .env ou de nuxt.config.ts
 
 # Qualité
