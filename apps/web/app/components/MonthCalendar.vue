@@ -235,13 +235,18 @@ const monthStats = computed(() => {
   place-items: center;
   align-content: center;
   aspect-ratio: var(--calendar-cell-ratio);
+  /* Calé sur la largeur d'une case : à 200 %, le résultat ne doit pas déborder sur la case voisine.
+     13 px sauf dézoom choisi dans le profil, où la case rétrécit avec le texte. */
+  --result-size: max(calc(13px * min(1, var(--text-scale))), min(0.875rem, 4.6cqw));
+  /* Le jour et son résultat, contour compris : toutes les lignes gardent la même hauteur, d'un mois à l'autre. */
+  min-height: calc(1em + var(--result-size) + 2px);
   border-radius: var(--radius-sm);
   background: var(--cell-bg, transparent);
   color: var(--text);
   text-decoration: none;
   font-size: 0.9375rem;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1;
   border: 1px solid var(--cell-rim, transparent);
 }
 .cell:hover {
@@ -268,8 +273,7 @@ const monthStats = computed(() => {
   color: var(--accent-contrast);
 }
 .r {
-  /* Calé sur la largeur d'une case : à 200 %, le résultat ne doit pas déborder sur la case voisine. */
-  font-size: max(13px, min(0.875rem, 4.6cqw));
+  font-size: var(--result-size);
   font-weight: 700;
 }
 .dot {
