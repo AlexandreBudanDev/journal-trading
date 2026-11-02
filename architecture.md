@@ -126,6 +126,14 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
 
+### ADR-020 — Développement dans Docker par le profil `dev`
+
+- **Contexte** : la stack `app` reproduit la prod, donc chaque changement de code demande une reconstruction.
+- **Décision** : un service unique lance `pnpm dev` dans l'image Node officielle, code monté depuis le poste.
+  `node_modules` et `.nuxt` vivent dans des volumes, car les modules natifs diffèrent entre macOS et Linux.
+- **Conséquences** : aucune image ni commande à maintenir en plus. Le profil `dev` ne remplace pas `app`, seule
+  à valider le build statique et la CSP. La base est commune aux deux profils.
+
 ### ADR-019 — Tableau de bord : calculs partagés et graphiques en SVG
 
 - **Calculs** : `computeStatistics` dans `@tj/shared`, fonction pure testée. Les statistiques restent dérivées, jamais stockées. Elle reçoit les trades retenus par les mêmes filtres que le Journal (`selectDays` du service, `useJournalFilters` côté front) : une seule définition d'un filtre.

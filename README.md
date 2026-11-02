@@ -31,6 +31,21 @@ TEST_DATABASE_URL=postgres://journal:<mot de passe>@localhost:5432/journal_test 
 
 Par défaut, l'URL de test est `postgres://journal:journal@localhost:5432/journal_test`.
 
+## Développement dans Docker
+
+API et front avec rechargement automatique, sans Node ni pnpm sur le poste (`.env` requis) :
+
+```bash
+docker compose --profile dev up -d                    # http://localhost:3000
+docker compose --profile dev exec dev pnpm user:create # créer le compte
+docker compose --profile dev logs -f dev              # suivre les logs
+docker compose --profile dev down                     # arrêter (la base est conservée)
+```
+
+Les dépendances se mettent à jour au démarrage : après un changement de `pnpm-lock.yaml`, relancer `dev` avec
+`docker compose --profile dev restart dev`. Une modification de `.env` ou de `nuxt.config.ts` demande aussi ce
+redémarrage.
+
 ## Stack complète en local
 
 ```bash

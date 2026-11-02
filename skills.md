@@ -189,6 +189,11 @@ pnpm db:migrate                   # applique les migrations
 pnpm user:create                  # crée ton compte (interactif)
 pnpm dev                          # API :3001 + front :3000 (proxy /api)
 
+# Développement entièrement dans Docker (même rechargement, sur http://localhost:3000)
+docker compose --profile dev up -d
+docker compose --profile dev exec dev pnpm user:create
+docker compose --profile dev restart dev   # après un changement de dépendances, de .env ou de nuxt.config.ts
+
 # Qualité
 pnpm typecheck
 pnpm lint
