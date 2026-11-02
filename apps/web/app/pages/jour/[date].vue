@@ -71,6 +71,7 @@ const planFields: DayField[] = [
     key: 'economicEvents',
     label: 'Annonces économiques',
     type: 'text',
+    span: true,
     placeholder: '14:30 PIB US',
   },
   {
@@ -80,27 +81,61 @@ const planFields: DayField[] = [
     span: true,
     placeholder: 'Si cassure de 7515 avec volume → achat, stop sous 7505',
   },
-  { key: 'maxDailyLoss', label: 'Perte max du jour (€)', type: 'number' },
-  { key: 'maxTrades', label: 'Nombre max de trades', type: 'number' },
-  { key: 'energyLevel', label: 'Énergie (1 à 5)', type: 'energy' },
-  { key: 'mindset', label: 'État d’esprit', type: 'text', placeholder: 'Reposé, concentré' },
+  { key: 'maxDailyLoss', label: 'Perte max du jour (€)', type: 'number', side: true },
+  { key: 'maxTrades', label: 'Nombre max de trades', type: 'number', side: true },
+  { key: 'energyLevel', label: 'Énergie (1 à 5)', type: 'energy', side: true },
+  {
+    key: 'mindset',
+    label: 'État d’esprit',
+    type: 'text',
+    side: true,
+    placeholder: 'Reposé, concentré',
+  },
 ]
+
+// Plan rempli : replié par défaut pour laisser les trades en haut de page pendant la séance.
+// Un plan vide reste ouvert : c'est la première chose à faire avant la séance.
+const planFilled = computed(() =>
+  planFields.some(({ key }) => {
+    const value = view.value?.day?.[key]
+    return value != null && value !== ''
+  }),
+)
+const planExpanded = ref(false)
+const showPlanForm = computed(() => !planFilled.value || planExpanded.value)
+watch(sessionDate, () => (planExpanded.value = false))
+
+function onPlanSaved(updated: DayView): void {
+  onDaySaved(updated)
+  planExpanded.value = false
+}
+
 const reviewFields: DayField[] = [
-  { key: 'reviewWentWell', label: 'Ce qui a bien marché', type: 'textarea' },
+  {
+    key: 'reviewWentWell',
+    label: 'Ce qui a bien marché',
+    type: 'textarea',
+    placeholder: 'Une décision à refaire demain',
+  },
   {
     key: 'reviewMainMistake',
     label: 'Erreur principale',
     type: 'textarea',
-    hint: 'Une seule, pour qu’elle reste actionnable.',
+    placeholder: 'Une seule, pour qu’elle reste actionnable',
   },
-  { key: 'reviewRuleTomorrow', label: 'Règle pour demain', type: 'textarea' },
+  {
+    key: 'reviewRuleTomorrow',
+    label: 'Règle pour demain',
+    type: 'textarea',
+    placeholder: 'Une règle simple à appliquer',
+  },
 ]
 </script>
 
 <template>
   <div class="day-layout">
     <header class="page-header day-header">
-      <div>
+      <div class="day-title">
         <h1 class="capitalize-first">{{ formatLongDate(sessionDate) }}</h1>
         <span v-if="isToday" class="badge">Aujourd’hui</span>
       </div>
@@ -134,6 +169,7 @@ const reviewFields: DayField[] = [
 
     <aside id="day-calendar" class="day-aside" :class="{ open: showCalendar }">
       <MonthCalendar :selected="sessionDate" />
+      <TradingSessions />
     </aside>
 
     <section class="day-main">
@@ -148,14 +184,29 @@ const reviewFields: DayField[] = [
         <article class="card">
           <div class="section-title">
             <h2>1. Plan</h2>
-            <span class="hint">Avant la séance</span>
+            <button
+              v-if="planFilled"
+              class="btn btn-ghost btn-sm"
+              type="button"
+              :aria-expanded="showPlanForm"
+              aria-controls="plan-form"
+              @click="planExpanded = !planExpanded"
+            >
+              {{ showPlanForm ? 'Replier' : 'Modifier' }}
+            </button>
+            <span v-else class="hint">Avant la séance</span>
           </div>
+          <PlanSummary v-if="view.day && !showPlanForm" :day="view.day" />
+          <!-- v-show : replier ne doit pas effacer une saisie en cours. -->
           <DayForm
+            v-show="showPlanForm"
+            id="plan-form"
             :session-date="sessionDate"
             :view="view"
             :fields="planFields"
+            side-title="Cadre de la séance"
             submit-label="Enregistrer le plan"
-            @saved="onDaySaved"
+            @saved="onPlanSaved"
           />
         </article>
 
@@ -213,21 +264,31 @@ const reviewFields: DayField[] = [
    Petit écran : titre, puis calendrier (replié par défaut), puis contenu. */
 .day-layout {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: 20rem minmax(0, 1fr);
   grid-template-areas:
     'aside header'
     'aside main';
   grid-template-rows: auto 1fr;
   align-items: start;
-  column-gap: var(--space-8);
+  column-gap: var(--space-6);
 }
 .day-header {
   grid-area: header;
 }
+.day-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
 .day-aside {
   grid-area: aside;
+  display: grid;
+  gap: var(--space-3);
   position: sticky;
-  top: 88px;
+  /* Barre flottante + son décalage + le même espace qu'entre les cartes. Jamais de défilement interne :
+     dans une fenêtre trop basse, le bas de la colonne apparaît en fin de page. */
+  top: calc(var(--control) + 2 * var(--space-2) + 14px + var(--space-6));
 }
 .day-main {
   grid-area: main;
@@ -236,7 +297,7 @@ const reviewFields: DayField[] = [
 .calendar-toggle {
   display: none;
 }
-@media (max-width: 1099px) {
+@container page (max-width: 68.99rem) {
   .day-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
@@ -249,6 +310,7 @@ const reviewFields: DayField[] = [
     margin-bottom: var(--space-6);
   }
   .day-aside {
+    gap: var(--space-4);
     position: static;
   }
   .day-aside:not(.open) {

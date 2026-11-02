@@ -21,14 +21,15 @@ const cells = computed(() => monthGrid(month.value))
 const days = computed(() => byDate(month.value))
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const
 
-/** Teinte proportionnelle au résultat, plafonnée à ±3R pour rester lisible. */
+/** Teinte proportionnelle au résultat, plafonnée à ±3R ; 8 % au plus pour que le chiffre tienne 4,5:1, le contour marque le signe. */
 function tint(day: DayListItem | undefined): Record<string, string> {
   if (!day || day.summary.closedCount === 0) return {}
   const r = day.summary.totalR
   const strength = Math.min(Math.abs(r) / 3, 1)
   const color = r >= 0 ? 'var(--gain)' : 'var(--loss)'
   return {
-    '--cell-bg': `color-mix(in srgb, ${color} ${Math.round(12 + strength * 38)}%, transparent)`,
+    '--cell-bg': `color-mix(in srgb, ${color} ${Math.round(4 + strength * 4)}%, transparent)`,
+    '--cell-rim': `color-mix(in srgb, ${color} ${Math.round(35 + strength * 45)}%, transparent)`,
   }
 }
 
@@ -174,8 +175,8 @@ const monthStats = computed(() => {
         <dt>Séances tradées</dt>
         <dd class="num">{{ monthStats.sessions }}</dd>
         <dd class="sub">
-          <span class="gain">{{ monthStats.winning }} ▲</span> ·
-          <span class="loss">{{ monthStats.losing }} ▼</span>
+          <span class="gain no-signal">{{ monthStats.winning }} ▲</span> ·
+          <span class="loss no-signal">{{ monthStats.losing }} ▼</span>
         </dd>
       </div>
       <div v-if="monthStats.best">
@@ -202,13 +203,13 @@ const monthStats = computed(() => {
 
 <style scoped>
 .calendar {
-  padding: var(--space-4);
+  padding: var(--space-5);
 }
 .cal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 .cal-header h2 {
   margin: 0;
@@ -219,27 +220,34 @@ const monthStats = computed(() => {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
+  container-type: inline-size;
 }
 .weekdays span {
   text-align: center;
-  font-size: 0.7rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-muted);
-  padding-bottom: var(--space-1);
+  padding-bottom: var(--space-2);
 }
 .cell {
   position: relative;
   display: grid;
   place-items: center;
   align-content: center;
-  aspect-ratio: 1;
+  aspect-ratio: var(--calendar-cell-ratio);
+  /* Calé sur la largeur d'une case : à 200 %, le résultat ne doit pas déborder sur la case voisine.
+     13 px sauf dézoom choisi dans le profil, où la case rétrécit avec le texte. */
+  --result-size: max(calc(13px * min(1, var(--text-scale))), min(0.875rem, 4.6cqw));
+  /* Le jour et son résultat, contour compris : toutes les lignes gardent la même hauteur, d'un mois à l'autre. */
+  min-height: calc(1em + var(--result-size) + 2px);
   border-radius: var(--radius-sm);
   background: var(--cell-bg, transparent);
   color: var(--text);
   text-decoration: none;
-  font-size: 0.85rem;
-  line-height: 1.1;
-  border: 1px solid transparent;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  border: 1px solid var(--cell-rim, transparent);
 }
 .cell:hover {
   border-color: var(--border);
@@ -251,21 +259,21 @@ const monthStats = computed(() => {
 .cell.outside {
   opacity: 0.35;
 }
-.cell.weekend:not(.traded) {
+.cell.weekend:not(.traded, .selected) {
   color: var(--text-muted);
 }
 .cell.today {
   border-color: var(--accent);
 }
 .cell.selected {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-contrast);
 }
 .cell.selected .r {
   color: var(--accent-contrast);
 }
 .r {
-  font-size: 0.65rem;
+  font-size: var(--result-size);
   font-weight: 700;
 }
 .dot {
@@ -277,22 +285,23 @@ const monthStats = computed(() => {
 }
 .stats {
   display: grid;
-  gap: var(--space-3);
-  margin: var(--space-4) 0 0;
-  padding-top: var(--space-4);
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+  padding-top: var(--space-5);
   border-top: 1px solid var(--border);
 }
 .stats dt {
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--text-muted);
 }
 .stats dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
 }
 .stats dd.sub {
   font-weight: 400;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 .stats a {
   color: var(--text);
@@ -301,5 +310,23 @@ const monthStats = computed(() => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+/* Desktop : plus compact, pour tenir dans la fenêtre avec les sessions. */
+@container page (min-width: 69rem) {
+  .calendar {
+    padding: var(--space-4);
+  }
+  .cal-header {
+    margin-bottom: var(--space-2);
+  }
+  .weekdays span {
+    padding-bottom: var(--space-1);
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+  }
 }
 </style>

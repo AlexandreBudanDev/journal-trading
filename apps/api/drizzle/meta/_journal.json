@@ -8,6 +8,20 @@
       "when": 1793439833379,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793464835076,
+      "tag": "0001_bright_bishop",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793559734665,
+      "tag": "0002_typical_saracen",
+      "breakpoints": true
     }
   ]
 }

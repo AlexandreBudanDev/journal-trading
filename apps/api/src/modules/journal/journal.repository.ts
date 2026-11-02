@@ -1,4 +1,5 @@
 import { and, asc, between, eq, inArray } from 'drizzle-orm'
+import type { Currency } from '@tj/shared'
 import type { Database } from '../../db/client.js'
 import { emotions, instruments, setups, trades, tradingDays } from '../../db/schema/index.js'
 
@@ -18,6 +19,9 @@ export interface TradeRow {
   instrumentId: string
   instrumentSymbol: string
   pointValue: number
+  instrumentCurrency: Currency
+  fxRate: number
+  fxRateDate: string | null
   setupId: string | null
   emotionId: string | null
   direction: 'long' | 'short'
@@ -42,6 +46,9 @@ const tradeColumns = {
   instrumentId: trades.instrumentId,
   instrumentSymbol: instruments.symbol,
   pointValue: instruments.pointValue,
+  instrumentCurrency: instruments.currency,
+  fxRate: trades.fxRate,
+  fxRateDate: trades.fxRateDate,
   setupId: trades.setupId,
   emotionId: trades.emotionId,
   direction: trades.direction,
@@ -177,6 +184,15 @@ export class JournalRepository {
       lookup(emotions, ids.emotionId),
     ])
     return { instrument, setup, emotion }
+  }
+
+  async instrumentCurrency(userId: string, id: string): Promise<Currency | undefined> {
+    const [row] = await this.db
+      .select({ currency: instruments.currency })
+      .from(instruments)
+      .where(and(eq(instruments.userId, userId), eq(instruments.id, id)))
+      .limit(1)
+    return row?.currency
   }
 
   private selectTrades() {

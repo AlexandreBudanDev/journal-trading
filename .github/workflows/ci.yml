@@ -1,0 +1,62 @@
+# Contrôles de qualité : les mêmes que `pnpm lint`, `pnpm typecheck` et `pnpm test` en local.
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+# Lecture seule : ce workflow ne publie rien et ne reçoit aucun secret.
+permissions:
+  contents: read
+
+# Un nouveau commit sur une PR rend le contrôle précédent inutile ; jamais sur main ou develop.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  qualite:
+    name: Qualité
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    services:
+      # Même image qu'en local : les tests d'intégration tournent sur un vrai Postgres.
+      # Identifiants jetables, propres à ce conteneur (ce sont les valeurs par défaut des tests).
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: journal
+          POSTGRES_PASSWORD: journal
+          POSTGRES_DB: journal_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U journal -d journal_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      # Actions épinglées par commit : une étiquette peut être déplacée, pas une empreinte.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Version de pnpm lue dans `packageManager` (package.json).
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: shellcheck -x deploy/*.sh deploy/backup.dump

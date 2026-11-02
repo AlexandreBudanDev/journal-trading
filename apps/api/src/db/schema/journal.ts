@@ -93,6 +93,12 @@ export const trades = pgTable(
     exitReason: exitReason(),
     fees: money().notNull().default(0),
 
+    // Conversion vers la devise du compte. Une donnée d'origine, comme un prix, pas une métrique :
+    // figée sur le trade pour que l'historique ne dépende pas du cours du jour.
+    fxRate: decimal().notNull().default(1),
+    /** Date de publication du taux ; null s'il est saisi à la main ou si l'actif est en euros. */
+    fxRateDate: date({ mode: 'string' }),
+
     // Retour d'expérience
     followedPlan: boolean(),
     lesson: text(),
@@ -110,6 +116,7 @@ export const trades = pgTable(
     check('trades_quantity_positive', sql`${t.quantity} > 0`),
     check('trades_stop_differs_from_entry', sql`${t.stopPrice} <> ${t.entryPrice}`),
     check('trades_fees_non_negative', sql`${t.fees} >= 0`),
+    check('trades_fx_rate_positive', sql`${t.fxRate} > 0`),
     // Une sortie est complète ou absente : jamais un prix sans date, ni l'inverse.
     check('trades_exit_consistency', sql`(${t.exitPrice} IS NULL) = (${t.closedAt} IS NULL)`),
     check(

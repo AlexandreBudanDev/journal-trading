@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import type { Instrument } from '@tj/shared'
+import { ACCOUNT_CURRENCY, CURRENCIES, type Currency, type Instrument } from '@tj/shared'
 
-/** Actifs tradés : symbole du courtier et valeur du point (indispensable au calcul du risque). */
+/** Actifs tradés : symbole du courtier, valeur du point et devise (indispensables au calcul du risque). */
 const { instruments, refresh } = useReferentials()
 
-const draft = reactive({ symbol: '', name: '', pointValue: 1 as number | '' })
+const draft = reactive({
+  symbol: '',
+  name: '',
+  pointValue: 1 as number | '',
+  currency: ACCOUNT_CURRENCY as Currency,
+})
 const errors = ref<Record<string, string>>({})
 const message = ref<string | null>(null)
 const pending = ref(false)
@@ -35,27 +40,35 @@ async function add(): Promise<void> {
           symbol: draft.symbol,
           name: textOrNull(draft.name),
           pointValue: numberOrNull(draft.pointValue) ?? 1,
+          currency: draft.currency,
         },
       }),
     'Ajout impossible.',
   )
-  if (ok) Object.assign(draft, { symbol: '', name: '', pointValue: 1 })
+  if (ok) Object.assign(draft, { symbol: '', name: '', pointValue: 1, currency: ACCOUNT_CURRENCY })
 }
 
 function update(
   instrument: Instrument,
-  changes: Partial<Pick<Instrument, 'pointValue' | 'name' | 'isActive'>>,
-): void {
-  void run(
+  changes: Partial<Pick<Instrument, 'pointValue' | 'name' | 'isActive' | 'currency'>>,
+): Promise<boolean> {
+  return run(
     () => api(`/instruments/${instrument.id}`, { method: 'PATCH', body: changes }),
     'Modification impossible.',
   )
 }
 
+async function onCurrencyChange(instrument: Instrument, event: Event): Promise<void> {
+  const select = event.target as HTMLSelectElement
+  // En cas de refus, la liste ne doit pas afficher une devise qui n'a pas été enregistrée.
+  const ok = await update(instrument, { currency: select.value as Currency })
+  if (!ok) select.value = instrument.currency
+}
+
 function onPointValueChange(instrument: Instrument, event: Event): void {
   const value = numberOrNull((event.target as HTMLInputElement).valueAsNumber)
   if (value !== null && value > 0 && value !== instrument.pointValue)
-    update(instrument, { pointValue: value })
+    void update(instrument, { pointValue: value })
 }
 </script>
 
@@ -63,7 +76,10 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
   <article class="card">
     <div class="section-title">
       <h2>Actifs</h2>
-      <span class="hint">Valeur du point : gain en € pour 1 point de mouvement et 1 unité.</span>
+      <span class="hint"
+        >Valeur du point : gain pour 1 point de mouvement et 1 unité, dans la devise de l’actif.
+        Changer de devise reconvertit ses trades : ajuste aussi la valeur du point.</span
+      >
     </div>
     <p v-if="message" class="alert-error" role="alert">{{ message }}</p>
 
@@ -73,7 +89,8 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
           <tr>
             <th>Symbole</th>
             <th>Nom</th>
-            <th class="num">Valeur du point (€)</th>
+            <th class="num">Valeur du point</th>
+            <th>Devise</th>
             <th>Statut</th>
           </tr>
         </thead>
@@ -98,6 +115,19 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
                 :disabled="pending"
                 @change="onPointValueChange(instrument, $event)"
               />
+            </td>
+            <td>
+              <select
+                class="input select-inline"
+                :value="instrument.currency"
+                :aria-label="`Devise de ${instrument.symbol}`"
+                :disabled="pending"
+                @change="onCurrencyChange(instrument, $event)"
+              >
+                <option v-for="currency in CURRENCIES" :key="currency" :value="currency">
+                  {{ currency }}
+                </option>
+              </select>
             </td>
             <td>
               <button
@@ -138,7 +168,7 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
           maxlength="100"
         />
       </FormField>
-      <FormField v-slot="{ id, invalid }" label="Valeur du point (€)" :error="errors.pointValue">
+      <FormField v-slot="{ id, invalid }" label="Valeur du point" :error="errors.pointValue">
         <input
           :id="id"
           v-model.number="draft.pointValue"
@@ -148,6 +178,13 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
           step="any"
           :aria-invalid="invalid"
         />
+      </FormField>
+      <FormField v-slot="{ id }" label="Devise de cotation">
+        <select :id="id" v-model="draft.currency" class="input">
+          <option v-for="currency in CURRENCIES" :key="currency" :value="currency">
+            {{ currency }}
+          </option>
+        </select>
       </FormField>
       <button class="btn btn-primary" type="submit" :disabled="pending || !draft.symbol.trim()">
         Ajouter
@@ -159,18 +196,21 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
 <style scoped>
 .add-form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(10.7rem, 100%), 1fr));
   align-items: end;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-.field {
-  display: grid;
-  gap: var(--space-1);
+  gap: var(--space-4);
+  margin-top: var(--space-6);
 }
 .input-inline {
-  width: 120px;
-  padding: 6px var(--space-2);
+  width: 8rem;
+  height: var(--control-sm);
+  /* À droite : la place des flèches de nombre. */
+  padding: 0 var(--space-8) 0 var(--space-2);
   text-align: right;
+}
+.select-inline {
+  width: 5.9rem;
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
 }
 </style>

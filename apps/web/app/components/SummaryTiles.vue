@@ -6,7 +6,7 @@ defineProps<{ summary: DaySummary }>()
 
 <template>
   <div class="tiles" aria-label="Résumé de la séance">
-    <div class="tile">
+    <div class="tile surface">
       <span class="label">Résultat</span>
       <span class="value num" :class="resultClass(summary.totalR)">{{
         formatR(summary.totalR)
@@ -15,17 +15,17 @@ defineProps<{ summary: DaySummary }>()
         formatMoney(summary.totalPnl)
       }}</span>
     </div>
-    <div class="tile">
+    <div class="tile surface">
       <span class="label">Trades</span>
       <span class="value num">{{ summary.tradeCount }}</span>
       <span class="sub">{{ summary.openCount }} ouvert(s)</span>
     </div>
-    <div class="tile">
+    <div class="tile surface">
       <span class="label">Réussite</span>
       <span class="value num">{{ formatPercent(summary.winRate) }}</span>
       <span class="sub">sur {{ summary.closedCount }} clôturé(s)</span>
     </div>
-    <div class="tile">
+    <div class="tile surface">
       <span class="label">Plan respecté</span>
       <span class="value num">{{ formatPercent(summary.followedPlanRate) }}</span>
       <span class="sub">
@@ -39,30 +39,30 @@ defineProps<{ summary: DaySummary }>()
 <style scoped>
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: var(--space-4);
 }
 .tile {
   display: grid;
-  gap: 2px;
-  padding: var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--tile-padding);
 }
 .label {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--text-muted);
 }
 .value {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 .sub {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
+  font-weight: 550;
   color: var(--text-muted);
 }
 </style>

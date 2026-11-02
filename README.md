@@ -20,6 +20,11 @@ pnpm user:create      # ton compte (mot de passe de 12 caractères minimum)
 pnpm dev              # http://localhost:3000
 ```
 
+Pour tester sans saisir de données, `pnpm db:seed` crée le compte `demo@journal.test` avec six mois de fausses
+séances. Sa première exécution ajoute le mot de passe à `.env` (`SEED_USER_PASSWORD`). La commande se relance à
+volonté : seul ce compte est recréé, avec des dates recalées sur aujourd'hui (ses sessions ouvertes sont fermées).
+Elle est refusée en production.
+
 ## Tests
 
 Les tests d'intégration de l'API tournent sur une vraie base `journal_test` (créée une fois) :
@@ -30,6 +35,21 @@ TEST_DATABASE_URL=postgres://journal:<mot de passe>@localhost:5432/journal_test 
 ```
 
 Par défaut, l'URL de test est `postgres://journal:journal@localhost:5432/journal_test`.
+
+## Développement dans Docker
+
+API et front avec rechargement automatique, sans Node ni pnpm sur le poste (`.env` requis) :
+
+```bash
+docker compose --profile dev up -d                    # http://localhost:3000
+docker compose --profile dev exec dev pnpm user:create # créer le compte
+docker compose --profile dev logs -f dev              # suivre les logs
+docker compose --profile dev down                     # arrêter (la base est conservée)
+```
+
+Les dépendances se mettent à jour au démarrage : après un changement de `pnpm-lock.yaml`, relancer `dev` avec
+`docker compose --profile dev restart dev`. Une modification de `.env` ou de `nuxt.config.ts` demande aussi ce
+redémarrage.
 
 ## Stack complète en local
 

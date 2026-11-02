@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { DEFAULT_PREFERENCES } from '@tj/shared'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { ZodError } from 'zod'
 import { emotions, setups, users } from '../src/db/schema/index.js'
@@ -60,6 +61,14 @@ describe('création de compte', () => {
 
   it('refuse un mot de passe trop court', async () => {
     await expect(service.createUser('autre@example.com', 'court')).rejects.toBeInstanceOf(ZodError)
+  })
+})
+
+describe('cache HTTP', () => {
+  it('interdit la mise en cache des réponses, y compris en erreur', async () => {
+    const response = await ctx.app.inject({ method: 'GET', url: '/api/auth/me' })
+    expect(response.statusCode).toBe(401)
+    expect(response.headers['cache-control']).toBe('no-store')
   })
 })
 
@@ -126,7 +135,14 @@ describe('session', () => {
 
     const me = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie } })
     expect(me.statusCode).toBe(200)
-    expect(me.json()).toEqual({ user: { id: expect.any(String), email: EMAIL } })
+    expect(me.json()).toEqual({
+      user: {
+        id: expect.any(String),
+        email: EMAIL,
+        displayName: null,
+        preferences: DEFAULT_PREFERENCES,
+      },
+    })
 
     const logout = await ctx.app.inject({
       method: 'POST',

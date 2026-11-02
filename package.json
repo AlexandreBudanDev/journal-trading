@@ -12,10 +12,12 @@
     "typecheck": "pnpm --filter @tj/shared build && pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "pnpm --filter @tj/shared build && pnpm -r test",
     "db:up": "docker compose up -d db",
     "db:generate": "pnpm --filter @tj/api db:generate",
     "db:migrate": "pnpm --filter @tj/api db:migrate",
+    "db:seed": "pnpm --filter @tj/api db:seed",
     "user:create": "pnpm --filter @tj/api user:create"
   },
   "devDependencies": {

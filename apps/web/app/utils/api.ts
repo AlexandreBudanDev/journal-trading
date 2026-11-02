@@ -8,6 +8,8 @@ import type { ApiError } from '@tj/shared'
 export const api = $fetch.create({
   baseURL: '/api',
   credentials: 'same-origin',
+  // Hors du cache HTTP : voir la raison dans app.ts de l'API, qui envoie aussi no-store.
+  cache: 'no-store',
 })
 
 /** Extrait un message lisible d'une erreur d'appel API, quel qu'en soit le type. */

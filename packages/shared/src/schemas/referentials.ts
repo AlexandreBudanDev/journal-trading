@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ACCOUNT_CURRENCY, CURRENCIES } from '../trading/enums.js'
 
 /**
  * Référentiels de l'utilisateur : actifs (avec valeur du point), setups, émotions.
@@ -7,7 +8,7 @@ import { z } from 'zod'
 
 const label = z.string().trim().min(1, 'Obligatoire.').max(50, '50 caractères maximum.')
 
-export const instrumentInputSchema = z.object({
+const instrumentFields = {
   /** Symbole tel qu'affiché chez le courtier (FRA40, EURUSD…), stocké en majuscules. */
   symbol: z
     .string()
@@ -16,12 +17,22 @@ export const instrumentInputSchema = z.object({
     .max(32, '32 caractères maximum.')
     .transform((value) => value.toUpperCase()),
   name: z.string().trim().max(100).nullish(),
-  /** Valeur d'un point pour 1 unité, dans la devise du compte. */
-  pointValue: z.number().positive('Doit être positive.').max(1_000_000).default(1),
+  /** Valeur d'un point pour 1 unité, dans la devise de l'actif. */
+  pointValue: z.number().positive('Doit être positive.').max(1_000_000),
+  currency: z.enum(CURRENCIES),
+}
+
+export const instrumentInputSchema = z.object({
+  ...instrumentFields,
+  pointValue: instrumentFields.pointValue.default(1),
+  currency: instrumentFields.currency.default(ACCOUNT_CURRENCY),
 })
 export type InstrumentInput = z.input<typeof instrumentInputSchema>
 
-export const instrumentUpdateSchema = instrumentInputSchema
+// Sans valeurs par défaut : avec Zod 4, `.partial()` les appliquerait, et une simple désactivation
+// remettrait la valeur du point à 1, ce qui fausserait tous les trades de l'actif.
+export const instrumentUpdateSchema = z
+  .object(instrumentFields)
   .partial()
   .extend({ isActive: z.boolean().optional() })
 export type InstrumentUpdate = z.input<typeof instrumentUpdateSchema>
@@ -31,6 +42,7 @@ export const instrumentSchema = z.object({
   symbol: z.string(),
   name: z.string().nullable(),
   pointValue: z.number(),
+  currency: z.enum(CURRENCIES),
   isActive: z.boolean(),
 })
 export type Instrument = z.infer<typeof instrumentSchema>

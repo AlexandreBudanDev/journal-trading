@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { EXIT_REASONS, TRADE_DIRECTIONS, type TradeDirection } from '../trading/enums.js'
+import {
+  CURRENCIES,
+  EXIT_REASONS,
+  TRADE_DIRECTIONS,
+  type TradeDirection,
+} from '../trading/enums.js'
 
 /** Date de séance au format AAAA-MM-JJ (journée telle que vécue par le trader, sans fuseau). */
 export const sessionDateSchema = z.iso.date({ error: 'Date attendue au format AAAA-MM-JJ.' })
@@ -41,6 +46,8 @@ const tradeFields = {
   exitPrice: price.nullish(),
   exitReason: z.enum(EXIT_REASONS).nullish(),
   fees: z.number().min(0, 'Ne peut pas être négatif.').max(1e9).default(0),
+  /** Taux saisi à la main (1 unité de devise en euros). Vide : taux de la BCE. */
+  fxRate: z.number().positive('Doit être positif.').max(1e6).nullish(),
   followedPlan: z.boolean().nullish(),
   lesson: text(2000),
   screenshotUrl: z
@@ -136,6 +143,11 @@ export const tradeSchema = z.object({
   instrumentId: z.uuid(),
   instrumentSymbol: z.string(),
   pointValue: z.number(),
+  instrumentCurrency: z.enum(CURRENCIES),
+  /** Taux figé sur le trade : l'historique ne bouge pas avec le cours du jour. */
+  fxRate: z.number(),
+  /** Date de publication du taux ; null s'il est saisi à la main ou si l'actif est en euros. */
+  fxRateDate: z.string().nullable(),
   setupId: z.uuid().nullable(),
   emotionId: z.uuid().nullable(),
   direction: z.enum(TRADE_DIRECTIONS),
@@ -156,7 +168,14 @@ export const tradeSchema = z.object({
 })
 export type Trade = z.infer<typeof tradeSchema>
 
-// 3. Résumé de journée ---------------------------------------------------------------------------
+// 3. Taux de change ------------------------------------------------------------------------------
+
+export const fxRateQuerySchema = z.object({ currency: z.enum(CURRENCIES), date: sessionDateSchema })
+
+export const fxRateSchema = z.object({ rate: z.number(), rateDate: z.string() })
+export type FxRate = z.infer<typeof fxRateSchema>
+
+// 4. Résumé de journée ---------------------------------------------------------------------------
 
 export const daySummarySchema = z.object({
   tradeCount: z.number(),
@@ -193,3 +212,125 @@ export const dayListItemSchema = z.object({
   summary: daySummarySchema,
 })
 export type DayListItem = z.infer<typeof dayListItemSchema>
+
+// 5. Page Journal : filtres et pagination ---------------------------------------------------------
+
+export const JOURNAL_OUTCOMES = ['win', 'loss', 'flat', 'untraded'] as const
+export const JOURNAL_PLAN_STATES = ['followed', 'broken'] as const
+export const JOURNAL_LIMIT_STATES = ['breached', 'respected'] as const
+export const JOURNAL_NOTES = ['plan', 'review', 'no_review'] as const
+export const JOURNAL_PAGE_SIZES = [25, 50, 100] as const
+
+export const journalFiltersSchema = z.object({
+  from: sessionDateSchema.optional(),
+  to: sessionDateSchema.optional(),
+  // Portent sur les trades : une séance reste si au moins un trade correspond.
+  instrumentId: z.uuid().optional(),
+  setupId: z.uuid().optional(),
+  emotionId: z.uuid().optional(),
+  direction: z.enum(TRADE_DIRECTIONS).optional(),
+  plan: z.enum(JOURNAL_PLAN_STATES).optional(),
+  // Portent sur la séance.
+  outcome: z.enum(JOURNAL_OUTCOMES).optional(),
+  limits: z.enum(JOURNAL_LIMIT_STATES).optional(),
+  notes: z.enum(JOURNAL_NOTES).optional(),
+})
+export type JournalFilters = z.infer<typeof journalFiltersSchema>
+
+export const journalQuerySchema = journalFiltersSchema.extend({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().pipe(z.literal(JOURNAL_PAGE_SIZES)).default(25),
+})
+export type JournalQuery = z.infer<typeof journalQuerySchema>
+
+export const journalPageSchema = z.object({
+  items: z.array(dayListItemSchema),
+  /** Page réellement renvoyée : ramenée à la dernière si les filtres ont réduit la liste. */
+  page: z.number(),
+  pageSize: z.number(),
+  pageCount: z.number(),
+  /** Calculés sur toutes les séances filtrées, pas seulement sur la page affichée. */
+  totals: z.object({
+    sessions: z.number(),
+    trades: z.number(),
+    closedTrades: z.number(),
+    totalR: z.number(),
+    totalPnl: z.number(),
+    winRate: z.number().nullable(),
+    expectancyR: z.number().nullable(),
+  }),
+})
+export type JournalPage = z.infer<typeof journalPageSchema>
+
+// 6. Statistiques ---------------------------------------------------------------------------------
+
+const isTimeZone = (value: string): boolean => {
+  try {
+    new Intl.DateTimeFormat('fr-FR', { timeZone: value })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const statisticsQuerySchema = journalFiltersSchema.extend({
+  /** Fuseau du navigateur : « à quelle heure je gagne » n'a de sens qu'à l'heure du trader. */
+  timeZone: z.string().max(64).refine(isTimeZone, 'Fuseau inconnu.').default('Europe/Paris'),
+})
+export type StatisticsQuery = z.infer<typeof statisticsQuerySchema>
+
+const performanceSchema = z.object({
+  closedTrades: z.number(),
+  winRate: z.number().nullable(),
+  averageWinR: z.number().nullable(),
+  averageLossR: z.number().nullable(),
+  expectancyR: z.number().nullable(),
+  totalR: z.number(),
+  totalPnl: z.number(),
+})
+const statisticsGroupSchema = performanceSchema.extend({ key: z.string().nullable() })
+
+export const statisticsSchema = z.object({
+  overview: performanceSchema.extend({
+    openTrades: z.number(),
+    profitFactor: z.number().nullable(),
+    maxDrawdownR: z.number(),
+    bestTradeR: z.number().nullable(),
+    worstTradeR: z.number().nullable(),
+    longestWinStreak: z.number(),
+    longestLossStreak: z.number(),
+    tradedDays: z.number(),
+    winningDays: z.number(),
+    losingDays: z.number(),
+  }),
+  equity: z.array(
+    z.object({
+      trade: z.number(),
+      sessionDate: z.string(),
+      r: z.number(),
+      cumulativeR: z.number(),
+      cumulativePnl: z.number(),
+    }),
+  ),
+  distribution: z.array(
+    z.object({ center: z.number(), from: z.number(), to: z.number(), count: z.number() }),
+  ),
+  byDay: z.array(
+    z.object({
+      sessionDate: z.string(),
+      closedTrades: z.number(),
+      totalR: z.number(),
+      totalPnl: z.number(),
+    }),
+  ),
+  groups: z.object({
+    setup: z.array(statisticsGroupSchema),
+    instrument: z.array(statisticsGroupSchema),
+    emotion: z.array(statisticsGroupSchema),
+    direction: z.array(statisticsGroupSchema),
+    plan: z.array(statisticsGroupSchema),
+    exitReason: z.array(statisticsGroupSchema),
+    weekday: z.array(statisticsGroupSchema),
+    hour: z.array(statisticsGroupSchema),
+  }),
+})
