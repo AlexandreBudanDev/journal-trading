@@ -37,6 +37,7 @@ export default defineNuxtConfig({
         { name: 'robots', content: 'noindex, nofollow' },
         { name: 'color-scheme', content: 'dark' },
       ],
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
       script: [{ innerHTML: applySavedPreferences }],
     },
   },

@@ -89,7 +89,7 @@ dl {
   margin: var(--space-3) 0 0;
 }
 dt {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 dd {

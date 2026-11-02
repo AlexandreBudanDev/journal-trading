@@ -127,15 +127,18 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Pages **privées par défaut** ; une page publique déclare `definePageMeta({ public: true })`.
 - Appels HTTP uniquement via `api` (`app/utils/api.ts`) et messages d'erreur via `apiErrorMessage`.
 - Styles : variables de `assets/css/main.css` (couleurs, espacements) ; pas de couleur en dur.
-- Texte : 15 px en courant, 13 px au minimum, tailles en `rem`.
+- Texte : 15 px en courant (14 px sur portable, ADR-021), 13 px au minimum, tailles en `rem`. Petit texte : `var(--text-sm)`.
 - Champs : `TimeInput` pour une heure, `<select class="input">` pour une liste (stylé via `appearance: base-select`). Pas de sélecteur natif d'heure.
 - `localStorage` seulement pour une préférence d'affichage, lue avec `try`/`catch` : aucune donnée métier.
 - Espacements : grille de 4 px, jetons `--space-*`. Retrait des cartes `--card-padding` (24 px, 16 px sur mobile), 24 px
   entre les sections, 16 px entre les tuiles. Contrôles `--control` (44 px) et `--control-sm` (34 px).
+  Sur un écran bas à la souris (721 px de large ou plus, 1100 px de haut ou moins : portables), `main.css` resserre ces jetons
+  et la base du texte (ADR-021) : jamais de valeur en dur, sinon la page échappe à ce mode. Une taille propre à ce mode
+  (calendrier, cadran, plan) est un jeton de `:root` redéfini dans ce bloc, pas une seconde media query.
 - Style Monolithe (ADR-016), police Inter Tight : classe `.surface` ou `.card` pour une surface. Pas de `backdrop-filter`. `--accent` pour le texte et les contours, `--accent-fill` pour les aplats sous `--accent-contrast`.
   Thème sombre : noir verdi, vert anglais, sauge, ivoire, jetons dans `main.css`. Toute nouvelle couleur doit tenir 4,5:1 sur une surface. Le fond animé est dans `AppBackground`, le reflet dans `useSurfaceLight`.
 
-- Accessibilité (ADR-017) : un réglage passe par `usePreferences` et un attribut de `<html>`, traité dans `accessibility.css` en redéfinissant des jetons. Pour rester à l'échelle du texte (100 à 200 %) : largeurs de grille en `rem`, seuils de page en `@container page (… rem)` plutôt qu'en `@media`, rien en `position: fixed` dans `.content`. Toujours relire à 200 % en 390 px, à l'œil : les mesures de débordement ne voient pas tout.
+- Accessibilité (ADR-017) : un réglage passe par `usePreferences` et un attribut de `<html>`, traité dans `accessibility.css` en redéfinissant des jetons. Pour rester à l'échelle du texte (75 à 200 %) : largeurs de grille en `rem`, seuils de page en `@container page (… rem)` plutôt qu'en `@media`, rien en `position: fixed` dans `.content`. Toujours relire à 200 % en 390 px, à l'œil : les mesures de débordement ne voient pas tout.
 - Un gain ou une perte passe par `.gain`, `.loss`, `.badge-gain`, `.badge-loss` : c'est là que se posent les symboles ▲ ▼ (`.no-signal` s'il y a déjà un symbole). Animation au JavaScript : consulter `useReducedMotion`.
 
 - Graphiques : SVG redessiné à la largeur mesurée (`useChartNavigation`), sans bibliothèque (ADR-019). Aplats en `--chart-gain` et `--chart-loss`, texte en jetons de texte, une vue tableau, et lecture au clavier par les flèches. Valider toute nouvelle couleur de graphique avec le validateur de palette.

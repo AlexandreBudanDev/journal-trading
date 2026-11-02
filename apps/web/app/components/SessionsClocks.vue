@@ -51,7 +51,7 @@ li.open {
 }
 .city,
 .next {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 .time {

@@ -126,6 +126,24 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
 
+### ADR-021 — Densité resserrée sur écran de portable
+
+- **Contexte** : à 1440 × 900 (MacBook), l'app paraissait surdimensionnée : 1398 px de haut pour la séance,
+  2324 px pour les statistiques. Il manque de la hauteur, pas de la largeur.
+- **Décision** : une seule media query, à partir de 721 px de large, jusqu'à 1100 px de haut, à la souris,
+  passe la base du texte à 14 px et redéfinit les jetons (`--space-*`, `--control`, `--row-height`). La hauteur
+  décide, car c'est elle qui distingue un portable d'un grand écran. Les espacements seuls ne suffisaient pas :
+  le calendrier, le cadran et les graphiques sont en `rem`. `--text-sm` garde le petit texte à 13 px, le minimum
+  du projet. Courbe et barres des statistiques passent à 15 et 11 rem sur tous les écrans.
+- **Page Aujourd'hui** : la colonne calendrier et sessions ne défile plus sur elle-même. Elle doit tenir entière,
+  donc cases de calendrier et cadran réduits par jetons, et cadre de la séance sur deux colonnes.
+- **Dézoom** : 75, 80 et 90 % s'ajoutent aux tailles du profil. En mode portable, retraits et contrôles suivent
+  le texte (`--shrink`) ; sur grand écran, seul ce qui est en `rem` réduit. Ces tailles passent sous 13 px : c'est
+  un choix explicite de la personne, le réglage par défaut reste à 13 px minimum.
+- **Conséquences** : toutes les pages suivent sans retouche (1018 et 1867 px en 1512 × 760). Les contrôles restent
+  indexés sur le `rem`, donc l'agrandissement du texte reste valable. Le tactile garde ses cibles de 44 px. La
+  densité change si la hauteur de la fenêtre franchit le seuil.
+
 ### ADR-020 — Développement dans Docker par le profil `dev`
 
 - **Contexte** : la stack `app` reproduit la prod, donc chaque changement de code demande une reconstruction.
@@ -158,7 +176,7 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Application** : `preferenceAttributes` traduit les réglages en attributs de `<html>`, exploités par `accessibility.css`, qui redéfinit surtout des jetons. Les composants n'ont donc rien à savoir, et les valeurs par défaut ne posent aucun attribut. Un script inline de `nuxt.config.ts` reprend ces attributs du `localStorage` avant le premier rendu : une personne malvoyante ne voit pas passer la page en petit texte. Son empreinte entre dans la CSP comme les autres (ADR-006).
 - **Synchronisation** : effet immédiat, enregistrement 300 ms plus tard ; le serveur fait foi à la connexion, sauf changement local en attente. Les réglages valent donc sur tous les appareils, y compris la vue des sessions, qui quitte le `localStorage` dédié de l'ADR-015.
 - **Système** : un souhait du système (mouvement, contraste, transparence) s'ajoute au réglage et ne se contredit pas ; l'interrupteur s'affiche actif et verrouillé.
-- **Taille du texte** : jusqu'à 200 % (WCAG 1.4.4), par un multiplicateur de la taille racine. Une media query en px ne voit pas ce changement : les seuils des pages deviennent des requêtes de conteneur en rem sur `.content` (`container: page`), et les largeurs fixes des grilles passent en rem. À 150 % et plus, la barre passe à la ligne et cesse de coller en haut. Rien en `position: fixed` dans `.content` : un conteneur de requête peut en capter le repère (le message d'enregistrement du profil passe par `Teleport`).
+- **Taille du texte** : de 75 à 200 % (WCAG 1.4.4 vers le haut, dézoom vers le bas), par un multiplicateur de la taille racine. Une media query en px ne voit pas ce changement : les seuils des pages deviennent des requêtes de conteneur en rem sur `.content` (`container: page`), et les largeurs fixes des grilles passent en rem. À 150 % et plus, la barre passe à la ligne et cesse de coller en haut. Rien en `position: fixed` dans `.content` : un conteneur de requête peut en capter le repère (le message d'enregistrement du profil passe par `Teleport`).
 - **Daltonisme** : palettes de gains et pertes dédiées, avec symboles ▲ ▼ forcés, car la couleur seule n'y suffit pas. Vérification par simulation (matrices de Machado 2009, sévérité 100 %) : l'écart ΔE entre gain et perte tombe à 7-8 en protanopie et deutéranopie avec la palette d'origine, et passe à 93-100 avec le bleu et l'orange ; en tritanopie, 103 avec le turquoise et le rose. Tous au moins à 7,6:1 sur les cartes. En achromatopsie, toute teinte disparaît et clarté plus symbole portent l'information.
 - **Polices de lecture** : Atkinson Hyperlegible et OpenDyslexic (`@fontsource`, licence OFL), hébergées avec l'app ; le navigateur ne les télécharge que si le réglage les utilise.
 - **Mot de passe** : changement et révocation des autres sessions dans une même transaction, pour chasser quiconque l'aurait volé. Un mot de passe erroné répond 400 et non 401 : la session reste valide. Les routes qui testent un mot de passe ont le plafond de la connexion. Pas de suppression de compte depuis l'app : sans inscription, elle ne se rattraperait pas.

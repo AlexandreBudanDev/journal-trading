@@ -123,7 +123,7 @@ function ringClass(ring: { id: string; isOpen: boolean }): Record<string, boolea
 svg {
   display: block;
   flex: none;
-  width: 11.2rem;
+  width: var(--dial-size);
   max-width: 100%;
   height: auto;
 }
@@ -186,7 +186,7 @@ ul {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 li {
   display: grid;

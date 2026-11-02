@@ -93,7 +93,7 @@ describe('préférences', () => {
   })
 
   it('refusent une valeur hors liste', async () => {
-    const response = await authed('PUT', '/preferences', { ...DEFAULT_PREFERENCES, textScale: 90 })
+    const response = await authed('PUT', '/preferences', { ...DEFAULT_PREFERENCES, textScale: 95 })
     expect(response.statusCode).toBe(400)
   })
 

@@ -151,7 +151,7 @@ function onOver(event: PointerEvent, text: string): void {
 }
 .chart-label {
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -190,7 +190,7 @@ function onOver(event: PointerEvent, text: string): void {
   gap: 3px;
   margin-top: var(--space-2);
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .legend span:first-child {
   margin-right: var(--space-1);

@@ -224,7 +224,7 @@ const monthStats = computed(() => {
 }
 .weekdays span {
   text-align: center;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-muted);
   padding-bottom: var(--space-2);
@@ -234,7 +234,7 @@ const monthStats = computed(() => {
   display: grid;
   place-items: center;
   align-content: center;
-  aspect-ratio: 1;
+  aspect-ratio: var(--calendar-cell-ratio);
   border-radius: var(--radius-sm);
   background: var(--cell-bg, transparent);
   color: var(--text);
@@ -287,7 +287,7 @@ const monthStats = computed(() => {
   border-top: 1px solid var(--border);
 }
 .stats dt {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -297,7 +297,7 @@ const monthStats = computed(() => {
 }
 .stats dd.sub {
   font-weight: 400;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .stats a {
   color: var(--text);

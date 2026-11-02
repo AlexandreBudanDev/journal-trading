@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /** Paliers de taille du texte, en % : 200 % est l'exigence du critère WCAG 1.4.4. */
-export const TEXT_SCALES = [100, 115, 130, 150, 175, 200] as const
+export const TEXT_SCALES = [75, 80, 90, 100, 115, 130, 150, 175, 200] as const
 export const COLOR_VISIONS = [
   'standard',
   'protanopia',
