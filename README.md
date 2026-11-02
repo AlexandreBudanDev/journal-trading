@@ -20,6 +20,11 @@ pnpm user:create      # ton compte (mot de passe de 12 caractères minimum)
 pnpm dev              # http://localhost:3000
 ```
 
+Pour tester sans saisir de données, `pnpm db:seed` crée le compte `demo@journal.test` avec six mois de fausses
+séances. Sa première exécution ajoute le mot de passe à `.env` (`SEED_USER_PASSWORD`). La commande se relance à
+volonté : seul ce compte est recréé, avec des dates recalées sur aujourd'hui (ses sessions ouvertes sont fermées).
+Elle est refusée en production.
+
 ## Tests
 
 Les tests d'intégration de l'API tournent sur une vraie base `journal_test` (créée une fois) :
