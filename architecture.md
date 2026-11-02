@@ -126,6 +126,16 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
 
+### ADR-019 — Tableau de bord : calculs partagés et graphiques en SVG
+
+- **Calculs** : `computeStatistics` dans `@tj/shared`, fonction pure testée. Les statistiques restent dérivées, jamais stockées. Elle reçoit les trades retenus par les mêmes filtres que le Journal (`selectDays` du service, `useJournalFilters` côté front) : une seule définition d'un filtre.
+- **Conventions de calcul** : seuls les trades clôturés comptent. La courbe suit l'ordre des sorties, quand le résultat tombe. La baisse maximale compte le départ comme premier sommet. Le profit factor vaut null sans perte. L'histogramme est centré sur les demi-R : un stop à -1,02R, frais compris, tombe dans la classe « -1 ».
+- **Fuseau** : l'heure d'entrée se lit dans le fuseau du navigateur, envoyé à l'API. Le jour de la semaine vient de la date de séance, sans fuseau.
+- **Pas de bibliothèque de graphiques** : quatre formes simples en SVG (`StatsEquityChart`, `StatsBars`, `StatsHeatmap`, barres du découpage). Aucune dépendance, aucun script de plus à autoriser par la CSP, et le rendu suit nativement les jetons, donc thèmes et daltonisme. Le SVG est redessiné à sa largeur mesurée plutôt qu'étiré : le texte garde sa taille, y compris à 200 %.
+- **Couleurs** : `--chart-gain` et `--chart-loss` (vert d'eau et orange brûlé) pour les aplats. Sauge et terre cuite conviennent à du texte signé, mais échouent au validateur en surface (ΔE 9,5 en vision normale, 3,6 en deutéranopie) ; la nouvelle paire passe tous les contrôles (ΔE 24,6 et 11). Les palettes de daltonisme les remplacent.
+- **Accessibilité** : un seul arrêt de tabulation par graphique, puis les flèches pour lire ce que la souris lit au survol. Le sens se lit à la position autant qu'à la couleur. Chaque graphique a sa vue tableau, sauf la carte annuelle, dont le détail est dans le Journal.
+- **Petits échantillons** : sous 10 trades, le découpage l'indique : une espérance sur 4 trades n'apprend rien.
+
 ### ADR-018 — Page Journal : filtres et pagination côté API
 
 - **Route dédiée** : `GET /api/journal`, sans limite de période, à côté de `/api/days`, qui reste bornée à un an pour le calendrier.

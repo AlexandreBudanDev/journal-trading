@@ -131,11 +131,15 @@ html[data-color-vision='protanopia'],
 html[data-color-vision='deuteranopia'] {
   --gain: var(--cvd-red-green-gain);
   --loss: var(--cvd-red-green-loss);
+  --chart-gain: var(--cvd-red-green-gain);
+  --chart-loss: var(--cvd-red-green-loss);
   --warn: var(--cvd-red-green-warn);
 }
 html[data-color-vision='tritanopia'] {
   --gain: var(--cvd-blue-yellow-gain);
   --loss: var(--cvd-blue-yellow-loss);
+  --chart-gain: var(--cvd-blue-yellow-gain);
+  --chart-loss: var(--cvd-blue-yellow-loss);
   --warn: var(--cvd-blue-yellow-warn);
 }
 /* Sans aucune couleur perçue, toute teinte disparaît : gains et pertes se distinguent par la clarté et le symbole. */
@@ -156,6 +160,8 @@ html[data-color-vision='achromatopsia'] {
   --accent-contrast: #fff;
   --gain: var(--cvd-mono-gain);
   --loss: var(--cvd-mono-loss);
+  --chart-gain: var(--cvd-mono-gain);
+  --chart-loss: var(--cvd-mono-loss);
   --warn: #cfcfcf;
   --ribbon: 200 200 200;
   --spotlight: 110 110 110;
@@ -175,6 +181,8 @@ html[data-color-vision='achromatopsia'][data-high-contrast] {
   --accent: #fff;
   --loss: #bdbdbd;
   --gain: #fff;
+  --chart-loss: #bdbdbd;
+  --chart-gain: #fff;
 }
 
 /* ---- Symboles doublant la couleur ------------------------------------------------------------- */

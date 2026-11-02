@@ -586,4 +586,36 @@ describe('page Journal', () => {
     const response = await ctx.app.inject({ url: '/api/journal' })
     expect(response.statusCode).toBe(401)
   })
+
+  describe('statistiques', () => {
+    it('appliquent les filtres du Journal et ignorent les autres comptes', async () => {
+      const { dax } = await seed(alice)
+
+      const all = (await call(alice, 'GET', '/stats')).json()
+      expect(all.overview).toMatchObject({ closedTrades: 4, totalR: 0, tradedDays: 3 })
+      expect(all.equity).toHaveLength(4)
+      expect(all.groups.instrument.map((group: { key: string }) => group.key).sort()).toEqual([
+        'FRA40',
+        'GER40',
+      ])
+
+      const filtered = (await call(alice, 'GET', `/stats?instrumentId=${dax}`)).json()
+      expect(filtered.overview).toMatchObject({ closedTrades: 2, totalR: 0, winRate: 0.5 })
+
+      expect((await call(bob, 'GET', '/stats')).json().overview.closedTrades).toBe(0)
+    })
+
+    it('utilise le fuseau demandé et refuse un fuseau inconnu', async () => {
+      await seed(alice)
+      const utc = (await call(alice, 'GET', '/stats?timeZone=UTC')).json()
+      expect(utc.groups.hour[0].key).toBe('8')
+      const tokyo = (await call(alice, 'GET', '/stats?timeZone=Asia/Tokyo')).json()
+      expect(tokyo.groups.hour[0].key).toBe('17')
+      expect((await call(alice, 'GET', '/stats?timeZone=Mars/Olympus')).statusCode).toBe(400)
+    })
+
+    it('refusent un anonyme', async () => {
+      expect((await ctx.app.inject({ url: '/api/stats' })).statusCode).toBe(401)
+    })
+  })
 })

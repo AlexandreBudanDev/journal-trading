@@ -261,3 +261,76 @@ export const journalPageSchema = z.object({
   }),
 })
 export type JournalPage = z.infer<typeof journalPageSchema>
+
+// 6. Statistiques ---------------------------------------------------------------------------------
+
+const isTimeZone = (value: string): boolean => {
+  try {
+    new Intl.DateTimeFormat('fr-FR', { timeZone: value })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const statisticsQuerySchema = journalFiltersSchema.extend({
+  /** Fuseau du navigateur : « à quelle heure je gagne » n'a de sens qu'à l'heure du trader. */
+  timeZone: z.string().max(64).refine(isTimeZone, 'Fuseau inconnu.').default('Europe/Paris'),
+})
+export type StatisticsQuery = z.infer<typeof statisticsQuerySchema>
+
+const performanceSchema = z.object({
+  closedTrades: z.number(),
+  winRate: z.number().nullable(),
+  averageWinR: z.number().nullable(),
+  averageLossR: z.number().nullable(),
+  expectancyR: z.number().nullable(),
+  totalR: z.number(),
+  totalPnl: z.number(),
+})
+const statisticsGroupSchema = performanceSchema.extend({ key: z.string().nullable() })
+
+export const statisticsSchema = z.object({
+  overview: performanceSchema.extend({
+    openTrades: z.number(),
+    profitFactor: z.number().nullable(),
+    maxDrawdownR: z.number(),
+    bestTradeR: z.number().nullable(),
+    worstTradeR: z.number().nullable(),
+    longestWinStreak: z.number(),
+    longestLossStreak: z.number(),
+    tradedDays: z.number(),
+    winningDays: z.number(),
+    losingDays: z.number(),
+  }),
+  equity: z.array(
+    z.object({
+      trade: z.number(),
+      sessionDate: z.string(),
+      r: z.number(),
+      cumulativeR: z.number(),
+      cumulativePnl: z.number(),
+    }),
+  ),
+  distribution: z.array(
+    z.object({ center: z.number(), from: z.number(), to: z.number(), count: z.number() }),
+  ),
+  byDay: z.array(
+    z.object({
+      sessionDate: z.string(),
+      closedTrades: z.number(),
+      totalR: z.number(),
+      totalPnl: z.number(),
+    }),
+  ),
+  groups: z.object({
+    setup: z.array(statisticsGroupSchema),
+    instrument: z.array(statisticsGroupSchema),
+    emotion: z.array(statisticsGroupSchema),
+    direction: z.array(statisticsGroupSchema),
+    plan: z.array(statisticsGroupSchema),
+    exitReason: z.array(statisticsGroupSchema),
+    weekday: z.array(statisticsGroupSchema),
+    hour: z.array(statisticsGroupSchema),
+  }),
+})
