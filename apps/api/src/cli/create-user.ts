@@ -1,5 +1,6 @@
 import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
+import { Writable } from 'node:stream'
 import { ZodError } from 'zod'
 import { loadEnv } from '../config/env.js'
 import { createDatabase } from '../db/client.js'
@@ -13,13 +14,11 @@ import { AuthService } from '../modules/auth/auth.service.js'
  * Usage : pnpm user:create  (ou TJ_EMAIL / TJ_PASSWORD en variables pour un usage non interactif)
  */
 async function promptHidden(question: string): Promise<string> {
-  // Masque la saisie du mot de passe dans le terminal.
-  const rl = createInterface({ input: stdin, output: stdout, terminal: true })
-  const write = (rl as unknown as { _writeToOutput: (s: string) => void })._writeToOutput
-  ;(rl as unknown as { _writeToOutput: (s: string) => void })._writeToOutput = (s: string) => {
-    write.call(rl, s.startsWith(question) ? s : '*')
-  }
-  const answer = await rl.question(question)
+  stdout.write(question)
+  // Sortie muette : readline n'a nulle part où renvoyer la saisie, le mot de passe ne s'affiche jamais.
+  const muted = new Writable({ write: (_chunk, _encoding, done) => done() })
+  const rl = createInterface({ input: stdin, output: muted, terminal: true })
+  const answer = await rl.question('')
   rl.close()
   stdout.write('\n')
   return answer
