@@ -36,6 +36,7 @@ users ─┬─< sessions
        └─< trading_days ─< trades >─ instruments / setups / emotions
 
 fx_rates (cache des taux BCE, commun à tous)
+market_candles (cache des bougies de 5 minutes, commun à tous)
 ```
 
 | Table                               | Rôle                                                                                |
@@ -46,6 +47,7 @@ fx_rates (cache des taux BCE, commun à tous)
 | `trades`                            | Exécution (prix, stop, quantité, sortie, frais) + partie humaine (raison, émotion…) |
 | `setups`, `emotions`, `instruments` | Listes propres à l'utilisateur, désactivables                                       |
 | `fx_rates`                          | Cache des taux BCE : donnée publique, sans `user_id`                                |
+| `market_candles`                    | Cache des bougies de 5 minutes : journées passées avec un trade, sans `user_id`     |
 
 Invariants garantis par la base : stop ≠ entrée, quantité > 0, frais ≥ 0, sortie complète ou absente
 (prix et date ensemble), clôture après ouverture, énergie entre 1 et 5, une seule journée par date.
@@ -128,6 +130,25 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
   restauration par `deploy/restore-db.sh`, atomique, API arrêtée pendant l'opération.
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
+
+### ADR-022 — Bougies de marché : Capital.com, compte démo
+
+- **Contexte** : l'analyse d'une lecture de marché exige le prix autour de chaque trade. XTB n'a pas d'API, et les offres
+  gratuites comparées n'ont pas de 5 minutes sur l'or, l'argent et le pétrole (ou ne le confirment pas). Dukascopy interdit
+  tout accès automatisé sans accord écrit. L'API OANDA exclut OANDA TMS, l'entité européenne.
+- **Décision** : `GET /api/trades/:id/candles` lit les bougies de 5 minutes d'un compte démo Capital.com, reliées à l'actif
+  par `instruments.market_symbol`. Prix milieu, recalés trade par trade sur le prix d'entrée (`alignCandles`, `@tj/shared`) :
+  mesuré sur de vrais trades, 0,03 % d'écart moyen sur l'or, et un décalage de 0,2 à 0,3 % sur le Brent. Au-delà de 0,5 %, ou
+  sans bougie à l'entrée, le résultat est marqué peu fiable.
+- **Cache** : `market_candles`, par journée UTC, sans `user_id` comme `fx_rates`. Seules les journées terminées qui portent
+  un trade y entrent : une journée présente est donc complète, et rien n'est stocké au-delà du besoin.
+- **Sécurité** : Capital.com n'a pas de clé en lecture seule. Adresse démo en dur, pas de clé de compte réel, et le code
+  n'appelle que la session et les prix. Leur serveur MCP n'est pas branché : il expose aussi le trading.
+- **Conditions** : la clause 8.25 réserve les données de marché aux « propres activités de trading », sans redistribution.
+  Question posée au support pour ce journal privé et pour l'envoi à un assistant IA. Sans réponse, Claude ne reçoit que des
+  faits calculés, pas de prix bruts. Aucune vraie bougie dans le dépôt : `db:seed` génère les siennes (`DEMO_*`).
+- **Conséquences** : facultatif, sans identifiants l'app tourne sans graphique. Une panne renvoie `unavailable`, jamais une
+  erreur. Une nouvelle dépendance réseau, sans dépendance de code. La clé expire après un an par défaut.
 
 ### ADR-021 — Densité resserrée sur écran de portable
 

@@ -6,6 +6,12 @@ import { z } from 'zod'
  */
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true')
 
+/** Une variable vide vaut absente : Docker Compose transmet une chaîne vide si elle n'est pas définie. */
+const optionalSecret = z
+  .string()
+  .optional()
+  .transform((value) => value || undefined)
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -17,6 +23,10 @@ const envSchema = z.object({
   APP_ORIGIN: z.url(),
   /** true derrière Caddy : l'IP réelle (rate limit, logs) vient de X-Forwarded-For. */
   TRUST_PROXY: booleanFromString.default(false),
+  // Compte démo Capital.com, source des bougies. Facultatif : sans lui, l'app tourne sans graphique de marché.
+  CAPITAL_API_KEY: optionalSecret,
+  CAPITAL_IDENTIFIER: optionalSecret,
+  CAPITAL_API_PASSWORD: optionalSecret,
 })
 
 export type Env = z.infer<typeof envSchema>

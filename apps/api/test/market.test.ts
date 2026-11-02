@@ -1,0 +1,269 @@
+import type { Candle } from '@tj/shared'
+import { sql } from 'drizzle-orm'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createCapitalProvider } from '../src/modules/market/capital.js'
+import { AuthRepository } from '../src/modules/auth/auth.repository.js'
+import { AuthService } from '../src/modules/auth/auth.service.js'
+import {
+  createTestContext,
+  fakeMarket,
+  resetDatabase,
+  sessionCookieFrom,
+  type TestContext,
+} from './helpers.js'
+
+const PASSWORD = 'un-mot-de-passe-solide'
+const SYMBOL = 'OIL_BRENT'
+const OPENED_AT = '2026-10-30T13:12:00.000Z'
+
+let ctx: TestContext
+let alice: string
+let bob: string
+let nextIp = 0
+
+const candle = (time: string, price: number): Candle => ({
+  time,
+  open: price,
+  high: price + 1,
+  low: price - 1,
+  close: price,
+})
+
+async function logIn(email: string): Promise<string> {
+  nextIp += 1
+  const response = await ctx.app.inject({
+    method: 'POST',
+    url: '/api/auth/login',
+    payload: { email, password: PASSWORD },
+    remoteAddress: `10.3.0.${nextIp}`,
+  })
+  return sessionCookieFrom(response.headers['set-cookie'])
+}
+
+const post = async (url: string, payload: Record<string, unknown>): Promise<{ id: string }> => {
+  const response = await ctx.app.inject({
+    method: 'POST',
+    url: `/api${url}`,
+    headers: { cookie: alice },
+    payload,
+  })
+  expect(response.statusCode).toBe(201)
+  return response.json()
+}
+
+const candlesOf = (id: string, cookie = alice) =>
+  ctx.app.inject({ method: 'GET', url: `/api/trades/${id}/candles`, headers: { cookie } })
+
+async function createTrade(
+  marketSymbol: string | null,
+  openedAt = OPENED_AT,
+  exit: Record<string, unknown> = {},
+): Promise<string> {
+  const instrument = await post('/instruments', { symbol: 'OIL', marketSymbol })
+  const trade = await post('/trades', {
+    sessionDate: openedAt.slice(0, 10),
+    instrumentId: instrument.id,
+    direction: 'long',
+    openedAt,
+    entryPrice: 100.3,
+    stopPrice: 99,
+    quantity: 1,
+    ...exit,
+  })
+  return trade.id
+}
+
+beforeAll(async () => {
+  ctx = await createTestContext()
+})
+afterAll(async () => {
+  await ctx.app.close()
+  await ctx.database.close()
+})
+beforeEach(async () => {
+  await resetDatabase(ctx.database)
+  const auth = new AuthService(new AuthRepository(ctx.database.db), { sessionTtlDays: 30 })
+  await auth.createUser('alice@example.com', PASSWORD)
+  await auth.createUser('bob@example.com', PASSWORD)
+  alice = await logIn('alice@example.com')
+  bob = await logIn('bob@example.com')
+  fakeMarket.candles[SYMBOL] = [
+    candle('2026-10-30T13:05:00.000Z', 99),
+    candle('2026-10-30T13:10:00.000Z', 100),
+  ]
+})
+
+describe('bougies d’un trade', () => {
+  it('exige une session et refuse le trade d’un autre compte', async () => {
+    const id = await createTrade(SYMBOL)
+    const anonymous = await ctx.app.inject({ method: 'GET', url: `/api/trades/${id}/candles` })
+    expect(anonymous.statusCode).toBe(401)
+    expect((await candlesOf(id, bob)).statusCode).toBe(404)
+    expect(fakeMarket.calls).toBe(0)
+  })
+
+  it('recale les bougies et ne les demande qu’une fois pour une journée passée', async () => {
+    const id = await createTrade(SYMBOL, OPENED_AT, {
+      closedAt: '2026-10-30T13:40:00.000Z',
+      exitPrice: 101,
+    })
+    const first = (await candlesOf(id)).json()
+    expect(first).toMatchObject({ status: 'ok', reliable: true })
+    expect(first.offset).toBeCloseTo(0.3)
+    expect(first.candles).toHaveLength(2)
+    expect(first.candles[1].close).toBeCloseTo(100.3)
+
+    expect((await candlesOf(id)).json().offset).toBeCloseTo(0.3)
+    expect(fakeMarket.calls).toBe(1)
+  })
+
+  it('ne met jamais en cache une journée en cours, forcément incomplète', async () => {
+    const now = new Date().toISOString()
+    const time = new Date(Math.floor(Date.parse(now) / 300_000) * 300_000).toISOString()
+    fakeMarket.candles[SYMBOL] = [candle(time, 100)]
+    const id = await createTrade(SYMBOL, now)
+
+    await candlesOf(id)
+    await candlesOf(id)
+    expect(fakeMarket.calls).toBe(2)
+    const rows = await ctx.database.db.execute(sql`SELECT 1 FROM market_candles`)
+    expect(rows).toHaveLength(0)
+  })
+
+  it('couvre chaque jour d’un trade tenu la nuit', async () => {
+    fakeMarket.candles[SYMBOL]?.push(candle('2026-10-31T01:00:00.000Z', 101))
+    const instrument = await post('/instruments', { symbol: 'OIL', marketSymbol: SYMBOL })
+    const { id } = await post('/trades', {
+      sessionDate: '2026-10-30',
+      instrumentId: instrument.id,
+      direction: 'long',
+      openedAt: OPENED_AT,
+      entryPrice: 100.3,
+      stopPrice: 99,
+      quantity: 1,
+      closedAt: '2026-10-31T01:02:00.000Z',
+      exitPrice: 101,
+    })
+    expect((await candlesOf(id)).json().candles).toHaveLength(3)
+    expect(fakeMarket.calls).toBe(2)
+  })
+
+  it('reste utilisable sans symbole marché et quand la source est en panne', async () => {
+    const withoutSymbol = await createTrade(null)
+    expect((await candlesOf(withoutSymbol)).json()).toMatchObject({
+      status: 'no_symbol',
+      candles: [],
+    })
+    expect(fakeMarket.calls).toBe(0)
+
+    fakeMarket.down = true
+    const instrument = await post('/instruments', { symbol: 'XAU', marketSymbol: 'GOLD' })
+    const { id } = await post('/trades', {
+      sessionDate: '2026-10-30',
+      instrumentId: instrument.id,
+      direction: 'long',
+      openedAt: OPENED_AT,
+      entryPrice: 100,
+      stopPrice: 99,
+      quantity: 1,
+    })
+    const response = await candlesOf(id)
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({ status: 'unavailable', candles: [] })
+  })
+
+  it('refuse un symbole marché qui pourrait détourner l’adresse appelée', async () => {
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/instruments',
+      headers: { cookie: alice },
+      payload: { symbol: 'OIL', marketSymbol: '../session' },
+    })
+    expect(response.statusCode).toBe(400)
+  })
+})
+
+describe('fournisseur Capital.com', () => {
+  const credentials = {
+    CAPITAL_API_KEY: 'cle',
+    CAPITAL_IDENTIFIER: 'moi@example.com',
+    CAPITAL_API_PASSWORD: 'secret',
+  }
+  const from = new Date('2026-10-30T00:00:00.000Z')
+  const to = new Date('2026-10-31T00:00:00.000Z')
+  const quote = (bid: number) => ({ bid, ask: bid + 2 })
+  const session = () => new Response('{}', { headers: { CST: 'cst', 'X-SECURITY-TOKEN': 'jeton' } })
+  const price = (time: string) => ({
+    snapshotTimeUTC: time,
+    openPrice: quote(10),
+    highPrice: quote(12),
+    lowPrice: quote(9),
+    closePrice: quote(11),
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('reste inactif sans identifiants complets', () => {
+    expect(createCapitalProvider({})).toBeUndefined()
+    expect(createCapitalProvider({ ...credentials, CAPITAL_API_PASSWORD: undefined })).toBe(
+      undefined,
+    )
+  })
+
+  it('n’appelle que le démo, et réutilise sa session', async () => {
+    const fetchMock = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
+      String(url).endsWith('/session')
+        ? session()
+        : Response.json({
+            prices: [price('2026-10-30T13:10:00'), price('2026-10-31T00:00:00')],
+          }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const provider = createCapitalProvider(credentials)
+
+    const candles = await provider?.('OIL_BRENT', from, to)
+    await provider?.('GOLD', from, to)
+
+    // Prix milieu, et la bougie à l'heure de fin, exclue.
+    expect(candles).toEqual([
+      { time: '2026-10-30T13:10:00.000Z', open: 11, high: 13, low: 10, close: 12 },
+    ])
+    const calls = fetchMock.mock.calls.map(([url, init]) => ({
+      url: String(url),
+      method: init?.method ?? 'GET',
+    }))
+    expect(calls.filter(({ url }) => url.endsWith('/session'))).toHaveLength(1)
+    for (const { url, method } of calls) {
+      expect(url.startsWith('https://demo-api-capital.backend-capital.com/api/v1/')).toBe(true)
+      expect(method === 'GET' ? url.includes('/prices/') : url.endsWith('/session')).toBe(true)
+    }
+    expect(calls[1]?.url).toContain('resolution=MINUTE_5')
+    expect(calls[1]?.url).toContain('from=2026-10-30T00%3A00%3A00')
+  })
+
+  it('traite l’absence de prix comme un jour sans marché, et le reste comme une panne', async () => {
+    let status = 404
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request) =>
+        String(url).endsWith('/session') ? session() : new Response('{}', { status }),
+      ),
+    )
+    const provider = createCapitalProvider(credentials)
+    await expect(provider?.('GOLD', from, to)).resolves.toEqual([])
+    status = 500
+    await expect(provider?.('GOLD', from, to)).rejects.toThrow('Capital.com')
+  })
+
+  it('n’expose aucun secret dans ses erreurs', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 401 })),
+    )
+    const error = await createCapitalProvider(credentials)?.('GOLD', from, to).catch(
+      (reason: unknown) => String(reason),
+    )
+    expect(error).toContain('401')
+    for (const secret of Object.values(credentials)) expect(error).not.toContain(secret)
+  })
+})

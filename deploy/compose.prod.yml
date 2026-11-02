@@ -48,6 +48,9 @@ services:
       COOKIE_SECURE: 'true'
       TRUST_PROXY: 'true'
       SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
+      CAPITAL_API_KEY: ${CAPITAL_API_KEY:-}
+      CAPITAL_IDENTIFIER: ${CAPITAL_IDENTIFIER:-}
+      CAPITAL_API_PASSWORD: ${CAPITAL_API_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy

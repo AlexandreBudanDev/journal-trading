@@ -52,6 +52,8 @@ export const instruments = pgTable(
     /** Valeur d'un point pour 1 unité, dans la devise de l'actif. */
     pointValue: decimal().notNull().default(1),
     currency: currency().notNull().default(ACCOUNT_CURRENCY),
+    /** Identifiant chez la source de bougies (ex. OIL_BRENT) ; sans lui, pas de graphique de marché. */
+    marketSymbol: text(),
     isActive: boolean().notNull().default(true),
     ...timestamps,
   },

@@ -1,8 +1,19 @@
-import type { Currency, ExitReason, TradeDirection, TradeInput, TradingDayInput } from '@tj/shared'
+import type {
+  Candle,
+  Currency,
+  ExitReason,
+  TradeDirection,
+  TradeInput,
+  TradingDayInput,
+} from '@tj/shared'
 
 /** Six mois de séances : assez pour la pagination du Journal et les statistiques. */
 const DAYS_BACK = 180
 const DAY_MS = 86_400_000
+/** Préfixe des fausses bougies : elles ne se mêlent jamais à celles de la vraie source. */
+export const DEMO_MARKET_PREFIX = 'DEMO_'
+const CANDLES_PER_DAY = 288
+const CANDLE_MS = 300_000
 /** Graine fixe : deux générations donnent les mêmes chiffres, donc des captures comparables. */
 const SEED = 20261102
 
@@ -95,6 +106,8 @@ export interface DemoSession {
   sessionDate: string
   day: TradingDayInput
   trades: TradeInput[]
+  /** Bougies par symbole marché, pour les actifs tradés une journée passée. */
+  candles: Record<string, Candle[]>
 }
 
 /** Générateur mulberry32 : quelques lignes valent mieux qu'une dépendance pour de fausses données. */
@@ -118,6 +131,31 @@ export function buildDemoSessions(today: string, references: DemoReferences): De
   const between = (min: number, max: number): number => min + random() * (max - min)
   const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T
 
+  /** Prix de référence par actif, pour la séance en cours : trades et bougies d'un jour restent cohérents. */
+  let dayPrices = new Map<string, number>()
+  function dayPrice(instrument: DemoInstrument): number {
+    const price = dayPrices.get(instrument.symbol) ?? instrument.price * between(0.97, 1.03)
+    dayPrices.set(instrument.symbol, price)
+    return price
+  }
+
+  /** Marche qui revient vers le prix du jour. shortcut: elle ne passe pas par les sorties des trades, à revoir si un graphique doit les montrer exactement. */
+  function buildCandles(sessionDate: string, price: number): Candle[] {
+    const start = Date.parse(`${sessionDate}T00:00:00.000Z`)
+    let close = price
+    return Array.from({ length: CANDLES_PER_DAY }, (_, index) => {
+      const open = close
+      close = open + (price - open) * 0.05 + price * between(-0.0004, 0.0004)
+      return {
+        time: new Date(start + index * CANDLE_MS).toISOString(),
+        open,
+        high: Math.max(open, close) * (1 + between(0, 0.0002)),
+        low: Math.min(open, close) * (1 - between(0, 0.0002)),
+        close,
+      }
+    })
+  }
+
   function buildPlan(): TradingDayInput {
     return {
       marketContext: pick(MARKET_CONTEXTS),
@@ -136,7 +174,7 @@ export function buildDemoSessions(today: string, references: DemoReferences): De
     const direction: TradeDirection = chance(0.55) ? 'long' : 'short'
     const sign = direction === 'long' ? 1 : -1
     const round = (value: number): number => Number(value.toFixed(instrument.decimals))
-    const entry = round(instrument.price * between(0.97, 1.03))
+    const entry = round(dayPrice(instrument) * between(0.999, 1.001))
     const followedPlan = chance(0.75)
 
     // Une sortie hors plan vient de l'émotion, et ne va jamais jusqu'à l'objectif.
@@ -185,6 +223,7 @@ export function buildDemoSessions(today: string, references: DemoReferences): De
     if (isWeekend(time) || chance(0.15)) continue
 
     const sessionDate = isoDay(time)
+    dayPrices = new Map()
     const day: TradingDayInput = chance(0.9) ? buildPlan() : {}
     if (chance(0.8)) {
       day.reviewWentWell = pick(WENT_WELL)
@@ -194,14 +233,23 @@ export function buildDemoSessions(today: string, references: DemoReferences): De
     // Une séance sur dix sans trade ; jusqu'à quatre trades, au-delà de la limite de trois du plan.
     const tradeCount = chance(0.1) ? 0 : 1 + Math.floor(random() * 4)
     const trades = Array.from({ length: tradeCount }, () => buildTrade(sessionDate, true))
-    sessions.push({ sessionDate, day, trades })
+    const candles = Object.fromEntries(
+      [...dayPrices].map(([symbol, price]) => [
+        `${DEMO_MARKET_PREFIX}${symbol}`,
+        buildCandles(sessionDate, price),
+      ]),
+    )
+    sessions.push({ sessionDate, day, trades, candles })
   }
 
   // Séance du jour en cours : plan rempli, un trade clôturé, un trade ouvert, pas encore de bilan.
+  // Sans bougies : une journée en cours vient toujours de la vraie source, jamais du cache.
+  dayPrices = new Map()
   sessions.push({
     sessionDate: today,
     day: buildPlan(),
     trades: [buildTrade(today, true), buildTrade(today, false)],
+    candles: {},
   })
   return sessions
 }
