@@ -56,5 +56,42 @@ services:
     ports:
       - '127.0.0.1:8080:80'
 
+  # API + front avec rechargement automatique : `pnpm dev` dans un conteneur, code monté depuis le poste.
+  dev:
+    profiles: [dev]
+    image: node:22-alpine
+    init: true
+    working_dir: /repo
+    depends_on:
+      db:
+        condition: service_healthy
+    # Le reste de la configuration vient de .env, lu par `pnpm dev` : seuls les noms réseau diffèrent ici.
+    environment:
+      CI: 'true' # pnpm install sans terminal
+      npm_config_store_dir: /repo/node_modules/.pnpm-store # sinon pnpm le crée à la racine du dépôt
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      HOST: 0.0.0.0 # Nuxt écoute sur localhost par défaut, injoignable hors du conteneur
+    command: >-
+      sh -c "corepack enable
+      && pnpm install --frozen-lockfile
+      && pnpm --filter @tj/shared build
+      && pnpm db:migrate
+      && exec pnpm dev"
+    volumes:
+      - .:/repo
+      # Volumes dédiés : les modules natifs du poste (macOS) ne tournent pas dans le conteneur (Linux).
+      - dev-modules-root:/repo/node_modules
+      - dev-modules-api:/repo/apps/api/node_modules
+      - dev-modules-web:/repo/apps/web/node_modules
+      - dev-modules-shared:/repo/packages/shared/node_modules
+      - dev-nuxt:/repo/apps/web/.nuxt
+    ports:
+      - '127.0.0.1:3000:3000'
+
 volumes:
   db-data:
+  dev-modules-root:
+  dev-modules-api:
+  dev-modules-web:
+  dev-modules-shared:
+  dev-nuxt:
