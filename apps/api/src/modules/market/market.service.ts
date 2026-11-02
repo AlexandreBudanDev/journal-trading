@@ -1,4 +1,4 @@
-import { alignCandles, type Candle, type TradeCandles } from '@tj/shared'
+import { alignCandles, computeMarketFacts, type Candle, type TradeCandles } from '@tj/shared'
 import { NotFoundError } from '../../shared/errors.js'
 import type { CandleProvider } from './capital.js'
 import type { MarketRepository } from './market.repository.js'
@@ -7,7 +7,10 @@ const DAY_MS = 86_400_000
 /** Un trade tenu plus longtemps n'affiche que ses premiers jours : réponse et appels à la source bornés. */
 const MAX_DAYS = 7
 
-const NO_CANDLES = { candles: [], offset: null, gapPercent: null, reliable: false }
+/** Après la sortie, de quoi voir la suite même si le trade finit tard le soir. */
+const AFTER_EXIT_MS = 4 * 60 * 60_000
+
+const NO_CANDLES = { candles: [], offset: null, gapPercent: null, reliable: false, facts: null }
 
 /** Bougies autour d'un trade, recalées sur son prix d'entrée. */
 export class MarketService {
@@ -22,8 +25,13 @@ export class MarketService {
     if (!trade.marketSymbol) return { status: 'no_symbol', ...NO_CANDLES }
 
     const now = Date.now()
-    const firstDay = Math.floor(trade.openedAt.getTime() / DAY_MS) * DAY_MS
-    const end = Math.min(trade.closedAt?.getTime() ?? now, firstDay + MAX_DAYS * DAY_MS - 1)
+    // La veille aussi : une entrée tôt le matin a besoin du contexte des heures précédentes.
+    const firstDay = (Math.floor(trade.openedAt.getTime() / DAY_MS) - 1) * DAY_MS
+    const end = Math.min(
+      trade.closedAt ? trade.closedAt.getTime() + AFTER_EXIT_MS : now,
+      now,
+      firstDay + MAX_DAYS * DAY_MS - 1,
+    )
     const candles: Candle[] = []
     try {
       for (let day = firstDay; day <= end; day += DAY_MS) {
@@ -33,10 +41,16 @@ export class MarketService {
       // Une panne de la source ne doit pas empêcher d'ouvrir la séance : le graphique sera juste absent.
       return { status: 'unavailable', ...NO_CANDLES }
     }
-    return {
-      status: 'ok',
-      ...alignCandles(candles, trade.entryPrice, trade.openedAt.toISOString()),
-    }
+    const openedAt = trade.openedAt.toISOString()
+    const aligned = alignCandles(candles, trade.entryPrice, openedAt)
+    const facts = aligned.reliable
+      ? computeMarketFacts(aligned.candles, {
+          ...trade,
+          openedAt,
+          closedAt: trade.closedAt?.toISOString() ?? null,
+        })
+      : null
+    return { status: 'ok', ...aligned, facts }
   }
 
   private async dayCandles(symbol: string, day: number, now: number): Promise<Candle[]> {

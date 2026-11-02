@@ -96,7 +96,7 @@ journal-trading/
   fonctions pures testées. Les sessions de trading vivent dans `sessions.ts`, les statistiques dans `statistics.ts`, à côté. **Jamais stockés en base** (valeurs dérivées).
 - **Devises** : la valeur du point est dans la devise de l'actif, les montants restitués et les frais en
   euros. Le taux de change est figé sur chaque trade (ADR-013) ; le front n'effectue aucune conversion.
-- **Bougies** : toute source passe par `CandleProvider`, le recalage par `alignCandles`. Compte démo uniquement, aucun prix
+- **Bougies** : toute source passe par `CandleProvider`, le recalage par `alignCandles`, les faits par `computeMarketFacts`. Compte démo uniquement, aucun prix
   réel dans le dépôt ni dans les logs, et rien de redistribué (ADR-022).
 - **Zod** : pas de `.default()` dans un schéma passé à `.partial()`, Zod 4 les appliquerait à chaque mise à jour.
 - **Imports** : chemins relatifs avec extension `.js` (ESM NodeNext) ; `import type` pour les types (lint).
@@ -169,7 +169,7 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 | `POST /api/trades`                           | Créer un trade (crée la journée si besoin)                   |
 | `GET /api/fx-rates?currency&date`            | Taux BCE en euros à cette date (`null` si indisponible)      |
 | `PATCH`, `DELETE /api/trades/:id`            | Modifier (cohérence vérifiée sur l'état fusionné), supprimer |
-| `GET /api/trades/:id/candles`                | Bougies de 5 minutes recalées sur l'entrée (ADR-022)         |
+| `GET /api/trades/:id/candles`                | Bougies recalées sur l'entrée et faits calculés (ADR-022)    |
 | `PATCH /api/profile`                         | Nom affiché                                                  |
 | `PUT /api/profile/preferences`               | Réglages d'affichage et d'accessibilité, d'un bloc           |
 | `POST /api/profile/email`                    | Changer l'e-mail (mot de passe requis, plafonné)             |
