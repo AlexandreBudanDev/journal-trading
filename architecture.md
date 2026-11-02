@@ -147,6 +147,10 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Conditions** : la clause 8.25 réserve les données de marché aux « propres activités de trading », sans redistribution.
   Question posée au support pour ce journal privé et pour l'envoi à un assistant IA. Sans réponse, Claude ne reçoit que des
   faits calculés, pas de prix bruts. Aucune vraie bougie dans le dépôt : `db:seed` génère les siennes (`DEMO_*`).
+- **Faits** : `computeMarketFacts` (`@tj/shared`) sépare strictement l'avant et l'après : « avant » n'utilise que des bougies
+  clôturées à l'entrée, pour ne pas juger une décision avec une information absente à ce moment. Seuils en ATR, pas en
+  points : ils valent pour l'or comme pour le pétrole. Aucun fait sur des bougies peu fiables. En 5 minutes, l'ordre interne
+  d'une bougie est inconnu : si elle touche le stop et l'objectif, le stop passe d'abord, pour ne pas accuser à tort.
 - **Conséquences** : facultatif, sans identifiants l'app tourne sans graphique. Une panne renvoie `unavailable`, jamais une
   erreur. Une nouvelle dépendance réseau, sans dépendance de code. La clé expire après un an par défaut.
 

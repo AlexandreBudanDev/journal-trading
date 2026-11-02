@@ -10,9 +10,13 @@ export class MarketRepository {
   async findTrade(userId: string, tradeId: string) {
     const [row] = await this.db
       .select({
+        direction: trades.direction,
         openedAt: trades.openedAt,
         closedAt: trades.closedAt,
         entryPrice: trades.entryPrice,
+        stopPrice: trades.stopPrice,
+        targetPrice: trades.targetPrice,
+        exitPrice: trades.exitPrice,
         marketSymbol: instruments.marketSymbol,
       })
       .from(trades)

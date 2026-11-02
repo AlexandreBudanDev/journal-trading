@@ -88,6 +88,7 @@ beforeEach(async () => {
   alice = await logIn('alice@example.com')
   bob = await logIn('bob@example.com')
   fakeMarket.candles[SYMBOL] = [
+    candle('2026-10-29T20:00:00.000Z', 98),
     candle('2026-10-30T13:05:00.000Z', 99),
     candle('2026-10-30T13:10:00.000Z', 100),
   ]
@@ -110,24 +111,27 @@ describe('bougies d’un trade', () => {
     const first = (await candlesOf(id)).json()
     expect(first).toMatchObject({ status: 'ok', reliable: true })
     expect(first.offset).toBeCloseTo(0.3)
-    expect(first.candles).toHaveLength(2)
-    expect(first.candles[1].close).toBeCloseTo(100.3)
+    expect(first.candles).toHaveLength(3)
+    expect(first.candles[2].close).toBeCloseTo(100.3)
 
     expect((await candlesOf(id)).json().offset).toBeCloseTo(0.3)
-    expect(fakeMarket.calls).toBe(1)
+    // La veille et le jour du trade, une seule fois chacun.
+    expect(fakeMarket.calls).toBe(2)
   })
 
   it('ne met jamais en cache une journée en cours, forcément incomplète', async () => {
     const now = new Date().toISOString()
     const time = new Date(Math.floor(Date.parse(now) / 300_000) * 300_000).toISOString()
-    fakeMarket.candles[SYMBOL] = [candle(time, 100)]
+    const yesterday = new Date(Date.parse(time) - 86_400_000).toISOString()
+    fakeMarket.candles[SYMBOL] = [candle(yesterday, 99), candle(time, 100)]
     const id = await createTrade(SYMBOL, now)
 
     await candlesOf(id)
     await candlesOf(id)
-    expect(fakeMarket.calls).toBe(2)
+    // La veille vient du cache à la seconde lecture, pas le jour en cours.
+    expect(fakeMarket.calls).toBe(3)
     const rows = await ctx.database.db.execute(sql`SELECT 1 FROM market_candles`)
-    expect(rows).toHaveLength(0)
+    expect(rows).toHaveLength(1)
   })
 
   it('couvre chaque jour d’un trade tenu la nuit', async () => {
@@ -144,8 +148,8 @@ describe('bougies d’un trade', () => {
       closedAt: '2026-10-31T01:02:00.000Z',
       exitPrice: 101,
     })
-    expect((await candlesOf(id)).json().candles).toHaveLength(3)
-    expect(fakeMarket.calls).toBe(2)
+    expect((await candlesOf(id)).json().candles).toHaveLength(4)
+    expect(fakeMarket.calls).toBe(3)
   })
 
   it('reste utilisable sans symbole marché et quand la source est en panne', async () => {
@@ -170,6 +174,33 @@ describe('bougies d’un trade', () => {
     const response = await candlesOf(id)
     expect(response.statusCode).toBe(200)
     expect(response.json()).toMatchObject({ status: 'unavailable', candles: [] })
+  })
+
+  it('calcule les faits sur les bougies recalées, pas sur des bougies peu fiables', async () => {
+    const start = Date.parse('2026-10-30T08:00:00.000Z')
+    const prices = Array.from({ length: 80 }, (_, index) => 100 + index * 0.5)
+    fakeMarket.candles[SYMBOL] = prices.map((price, index) =>
+      candle(new Date(start + index * 300_000).toISOString(), price),
+    )
+    const opened = new Date(start + 70 * 300_000).toISOString()
+    const instrument = await post('/instruments', { symbol: 'OIL', marketSymbol: SYMBOL })
+    const trade = (entryPrice: number) =>
+      post('/trades', {
+        sessionDate: '2026-10-30',
+        instrumentId: instrument.id,
+        direction: 'short',
+        openedAt: opened,
+        entryPrice,
+        stopPrice: entryPrice + 5,
+        quantity: 1,
+      })
+
+    const facts = (await candlesOf((await trade(135.5)).id)).json().facts
+    expect(facts.before.trendLong).toBe('up')
+    expect(facts.signals).toContain('counter_trend')
+
+    const unreliable = (await candlesOf((await trade(150)).id)).json()
+    expect(unreliable).toMatchObject({ status: 'ok', reliable: false, facts: null })
   })
 
   it('refuse un symbole marché qui pourrait détourner l’adresse appelée', async () => {
