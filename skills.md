@@ -240,17 +240,17 @@ aucun secret dans Git (`deploy/.env`).
 
 ## 6. Feuille de route
 
-| #   | Itération                     | Statut             |
-| --- | ----------------------------- | ------------------ |
-| 1   | Fondations                    | ✅ Terminé         |
-| 2   | MVP journal                   | ✅ Terminé         |
-| 3   | Tableau de bord               | ✅ Terminé         |
-| 3b  | Analyse de marché et écran    | 🟡 En cours        |
-| 4   | Serveur MCP (bilan IA)        | 🟡 En cours        |
-| 5   | Hébergement (plateforme) | 🟡 Prêt à déployer |
-| 5b  | PWA (installable sur mobile)  | À la mise en ligne |
-| 6   | CI                            | ✅ Terminé         |
-| 6b  | Import xStation, déploiement  | À faire            |
+| #   | Itération                     | Statut                                  |
+| --- | ----------------------------- | --------------------------------------- |
+| 1   | Fondations                    | ✅ Terminé                              |
+| 2   | MVP journal                   | ✅ Terminé                              |
+| 3   | Tableau de bord               | ✅ Terminé                              |
+| 3b  | Analyse de marché et écran    | ✅ Terminé                              |
+| 4   | Serveur MCP (bilan IA)        | ✅ Local (claude.ai à la mise en ligne) |
+| 5   | Hébergement (plateforme) | 🟡 Prêt à déployer                      |
+| 5b  | PWA (installable sur mobile)  | À la mise en ligne                      |
+| 6   | CI                            | ✅ Terminé                              |
+| 6b  | Import xStation, déploiement  | À faire                                 |
 
 PWA (5b) : manifeste, icônes et service worker (module Nuxt dédié), à faire une fois le domaine en HTTPS
 (condition d'installation sur téléphone). Pas d'app native : même code, aucune publication sur les stores.
