@@ -98,7 +98,11 @@ export async function buildApp({
       )
       await api.register(journalRoutes(new JournalService(new JournalRepository(db), fxService)))
       await api.register(fxRoutes(fxService))
-      await api.register(marketRoutes(new MarketService(new MarketRepository(db), candleProvider)))
+      // Messages sans secret : seulement le statut HTTP de la source (voir capital.ts).
+      const marketService = new MarketService(new MarketRepository(db), candleProvider, (error) =>
+        app.log.warn({ err: error }, 'Source de bougies indisponible'),
+      )
+      await api.register(marketRoutes(marketService))
       await api.register(profileRoutes(new ProfileService(new ProfileRepository(db))), {
         prefix: '/profile',
       })

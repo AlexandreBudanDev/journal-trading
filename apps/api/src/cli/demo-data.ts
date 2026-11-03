@@ -124,6 +124,25 @@ function seededRandom(seed: number): () => number {
 const isoDay = (time: number): string => new Date(time).toISOString().slice(0, 10)
 const isWeekend = (time: number): boolean => [0, 6].includes(new Date(time).getUTCDay())
 
+/** Étire les bougies d'entrée et de sortie jusqu'aux prix des trades : un graphique de démo doit rester cohérent. */
+function touchTrades(candles: Candle[], trades: readonly TradeInput[]): Candle[] {
+  const touch = (instant: string | null | undefined, price: number | null | undefined): void => {
+    if (!instant || price == null) return
+    const time = Date.parse(instant)
+    const candle = candles.find(
+      (c) => time >= Date.parse(c.time) && time < Date.parse(c.time) + CANDLE_MS,
+    )
+    if (!candle) return
+    candle.high = Math.max(candle.high, price)
+    candle.low = Math.min(candle.low, price)
+  }
+  for (const trade of trades) {
+    touch(trade.openedAt, trade.entryPrice)
+    touch(trade.closedAt, trade.exitPrice)
+  }
+  return candles
+}
+
 /** Séances de la plus ancienne à aujourd'hui : gains, pertes, séance sans trade, limites dépassées. */
 export function buildDemoSessions(today: string, references: DemoReferences): DemoSession[] {
   const random = seededRandom(SEED)
@@ -139,7 +158,7 @@ export function buildDemoSessions(today: string, references: DemoReferences): De
     return price
   }
 
-  /** Marche qui revient vers le prix du jour. shortcut: elle ne passe pas par les sorties des trades, à revoir si un graphique doit les montrer exactement. */
+  /** Marche qui revient vers le prix du jour ; `touchTrades` y fait ensuite passer les prix des trades. */
   function buildCandles(sessionDate: string, price: number): Candle[] {
     const start = Date.parse(`${sessionDate}T00:00:00.000Z`)
     let close = price
@@ -234,10 +253,14 @@ export function buildDemoSessions(today: string, references: DemoReferences): De
     const tradeCount = chance(0.1) ? 0 : 1 + Math.floor(random() * 4)
     const trades = Array.from({ length: tradeCount }, () => buildTrade(sessionDate, true))
     const candles = Object.fromEntries(
-      [...dayPrices].map(([symbol, price]) => [
-        `${DEMO_MARKET_PREFIX}${symbol}`,
-        buildCandles(sessionDate, price),
-      ]),
+      [...dayPrices].map(([symbol, price]) => {
+        const instrumentId = references.instruments.find((i) => i.symbol === symbol)?.id
+        const own = trades.filter((trade) => trade.instrumentId === instrumentId)
+        return [
+          `${DEMO_MARKET_PREFIX}${symbol}`,
+          touchTrades(buildCandles(sessionDate, price), own),
+        ]
+      }),
     )
     sessions.push({ sessionDate, day, trades, candles })
   }

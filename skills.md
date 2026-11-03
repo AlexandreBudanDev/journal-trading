@@ -143,7 +143,7 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Accessibilité (ADR-017) : un réglage passe par `usePreferences` et un attribut de `<html>`, traité dans `accessibility.css` en redéfinissant des jetons. Pour rester à l'échelle du texte (75 à 200 %) : largeurs de grille en `rem`, seuils de page en `@container page (… rem)` plutôt qu'en `@media`, rien en `position: fixed` dans `.content`. Toujours relire à 200 % en 390 px, à l'œil : les mesures de débordement ne voient pas tout.
 - Un gain ou une perte passe par `.gain`, `.loss`, `.badge-gain`, `.badge-loss` : c'est là que se posent les symboles ▲ ▼ (`.no-signal` s'il y a déjà un symbole). Animation au JavaScript : consulter `useReducedMotion`.
 
-- Graphiques : SVG redessiné à la largeur mesurée (`useChartNavigation`), sans bibliothèque (ADR-019). Aplats en `--chart-gain` et `--chart-loss`, texte en jetons de texte, une vue tableau, et lecture au clavier par les flèches. Valider toute nouvelle couleur de graphique avec le validateur de palette.
+- Graphiques : SVG redessiné à la largeur mesurée (`useChartNavigation`), sans bibliothèque (ADR-019), sauf les chandeliers de l'analyse (`MarketChart`, Lightweight Charts, ADR-023). Aplats en `--chart-gain` et `--chart-loss`, texte en jetons de texte, une vue tableau, et lecture au clavier par les flèches. Valider toute nouvelle couleur de graphique avec le validateur de palette.
 - Filtres d'une liste de séances : `useJournalFilters`, portés par l'adresse.
 
 ### Sécurité (non négociable)

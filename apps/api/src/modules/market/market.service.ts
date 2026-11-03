@@ -17,6 +17,8 @@ export class MarketService {
   constructor(
     private readonly repository: MarketRepository,
     private readonly provider: CandleProvider | undefined,
+    /** Une panne de la source est avalée pour la page : elle doit au moins laisser une trace. */
+    private readonly onSourceError: (error: unknown) => void = () => {},
   ) {}
 
   async tradeCandles(userId: string, tradeId: string): Promise<TradeCandles> {
@@ -32,13 +34,20 @@ export class MarketService {
       now,
       firstDay + MAX_DAYS * DAY_MS - 1,
     )
-    const candles: Candle[] = []
+    // La veille n'est que du contexte : sans elle (source en panne, dimanche sans cache), l'analyse reste possible.
+    const candles: Candle[] = await this.dayCandles(trade.marketSymbol, firstDay, now).catch(
+      (error: unknown) => {
+        this.onSourceError(error)
+        return []
+      },
+    )
     try {
-      for (let day = firstDay; day <= end; day += DAY_MS) {
+      for (let day = firstDay + DAY_MS; day <= end; day += DAY_MS) {
         candles.push(...(await this.dayCandles(trade.marketSymbol, day, now)))
       }
-    } catch {
+    } catch (error) {
       // Une panne de la source ne doit pas empêcher d'ouvrir la séance : le graphique sera juste absent.
+      this.onSourceError(error)
       return { status: 'unavailable', ...NO_CANDLES }
     }
     const openedAt = trade.openedAt.toISOString()

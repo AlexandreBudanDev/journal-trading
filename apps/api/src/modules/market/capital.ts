@@ -45,10 +45,21 @@ export function createCapitalProvider({
 }: CapitalCredentials): CandleProvider | undefined {
   if (!apiKey || !identifier || !password) return undefined
 
-  let session: { headers: Record<string, string>; expiresAt: number } | undefined
+  // Promesse partagée : deux requêtes simultanées n'ouvrent qu'une session, l'API en refusant plus d'une par seconde.
+  let session: { headers: Promise<Record<string, string>>; expiresAt: number } | undefined
 
-  async function sessionHeaders(): Promise<Record<string, string>> {
+  function sessionHeaders(): Promise<Record<string, string>> {
     if (session && session.expiresAt > Date.now()) return session.headers
+    const headers = openSession()
+    session = { headers, expiresAt: Date.now() + SESSION_TTL_MS }
+    // Un échec ne doit pas rester en mémoire : la requête suivante retentera.
+    headers.catch(() => {
+      if (session?.headers === headers) session = undefined
+    })
+    return headers
+  }
+
+  async function openSession(): Promise<Record<string, string>> {
     const response = await fetch(`${DEMO_API_URL}/session`, {
       method: 'POST',
       headers: { 'X-CAP-API-KEY': apiKey as string, 'Content-Type': 'application/json' },
@@ -58,11 +69,7 @@ export function createCapitalProvider({
     const cst = response.headers.get('CST')
     const token = response.headers.get('X-SECURITY-TOKEN')
     if (!response.ok || !cst || !token) throw new Error(`Capital.com : session ${response.status}.`)
-    session = {
-      headers: { CST: cst, 'X-SECURITY-TOKEN': token },
-      expiresAt: Date.now() + SESSION_TTL_MS,
-    }
-    return session.headers
+    return { CST: cst, 'X-SECURITY-TOKEN': token }
   }
 
   return async (symbol, from, to) => {
