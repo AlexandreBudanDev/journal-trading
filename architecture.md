@@ -131,6 +131,19 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
 
+### ADR-023 — Graphique de marché : Lightweight Charts
+
+- **Contexte** : ADR-019 dessine les graphiques en SVG, sans bibliothèque. Un graphique en chandeliers sur des centaines de
+  bougies demande zoom, défilement, réticule et lignes de prix : trop de code à écrire et à maintenir.
+- **Décision** : `lightweight-charts` (TradingView, Apache 2.0), pour ce seul graphique (`MarketChart`). Chargée à la
+  demande, sur la page d'analyse uniquement. Aucune requête réseau ni `eval` : la CSP ne change pas. Couleurs lues dans les
+  jetons, et relues quand un réglage d'affichage change.
+- **Licence** : mention TradingView et lien vers tradingview.com sur la page de connexion, publique ; le logo dans le
+  graphique est donc retiré.
+- **Accessibilité** : flèches et Début/Fin parcourent les bougies, lues dans une zone `aria-live` ; les faits sont aussi
+  écrits en phrases sous le graphique.
+- **Conséquences** : les autres graphiques restent en SVG. Environ 190 Ko non compressés, seulement sur cette page.
+
 ### ADR-022 — Bougies de marché : Capital.com, compte démo
 
 - **Contexte** : l'analyse d'une lecture de marché exige le prix autour de chaque trade. XTB n'a pas d'API, et les offres
@@ -151,6 +164,8 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
   clôturées à l'entrée, pour ne pas juger une décision avec une information absente à ce moment. Seuils en ATR, pas en
   points : ils valent pour l'or comme pour le pétrole. Aucun fait sur des bougies peu fiables. En 5 minutes, l'ordre interne
   d'une bougie est inconnu : si elle touche le stop et l'objectif, le stop passe d'abord, pour ne pas accuser à tort.
+- **Robustesse** : une session Capital.com partagée entre requêtes simultanées (une seule ouverture par seconde acceptée) ;
+  la veille du trade n'est que du contexte, son absence n'empêche pas l'analyse ; toute panne est journalisée, sans secret.
 - **Conséquences** : facultatif, sans identifiants l'app tourne sans graphique. Une panne renvoie `unavailable`, jamais une
   erreur. Une nouvelle dépendance réseau, sans dépendance de code. La clé expire après un an par défaut.
 

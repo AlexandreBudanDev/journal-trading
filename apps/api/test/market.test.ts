@@ -203,6 +203,20 @@ describe('bougies d’un trade', () => {
     expect(unreliable).toMatchObject({ status: 'ok', reliable: false, facts: null })
   })
 
+  it('se passe de la veille si la source ne peut pas la fournir', async () => {
+    const id = await createTrade(SYMBOL, OPENED_AT, {
+      closedAt: '2026-10-30T13:40:00.000Z',
+      exitPrice: 101,
+    })
+    await candlesOf(id)
+    // Le jour du trade est en cache, la veille ne l'est pas : seule la veille dépend de la source.
+    await ctx.database.db.execute(sql`DELETE FROM market_candles WHERE time < '2026-10-30'`)
+    fakeMarket.down = true
+    const body = (await candlesOf(id)).json()
+    expect(body).toMatchObject({ status: 'ok', reliable: true })
+    expect(body.candles).toHaveLength(2)
+  })
+
   it('refuse un symbole marché qui pourrait détourner l’adresse appelée', async () => {
     const response = await ctx.app.inject({
       method: 'POST',
@@ -270,6 +284,22 @@ describe('fournisseur Capital.com', () => {
     }
     expect(calls[1]?.url).toContain('resolution=MINUTE_5')
     expect(calls[1]?.url).toContain('from=2026-10-30T00%3A00%3A00')
+  })
+
+  it('n’ouvre qu’une session pour des requêtes simultanées, et retente après un échec', async () => {
+    let sessionStatus = 429
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      if (!String(url).endsWith('/session')) return Response.json({ prices: [] })
+      return sessionStatus === 200 ? session() : new Response('{}', { status: sessionStatus })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const provider = createCapitalProvider(credentials)
+    const sessions = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/session'))
+
+    await expect(provider?.('GOLD', from, to)).rejects.toThrow('session 429')
+    sessionStatus = 200
+    await Promise.all([provider?.('GOLD', from, to), provider?.('SILVER', from, to)])
+    expect(sessions()).toHaveLength(2)
   })
 
   it('traite l’absence de prix comme un jour sans marché, et le reste comme une panne', async () => {

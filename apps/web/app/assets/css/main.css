@@ -68,6 +68,7 @@
   --tile-padding: var(--space-5);
   --calendar-cell-ratio: 1;
   --dial-size: 11.2rem;
+  --market-chart-height: 26rem;
   --plan-side-width: 21.3rem;
   --plan-side-columns: 1;
   --control-min: 44px;
@@ -744,6 +745,7 @@ fieldset.group legend {
 @media (max-width: 720px) {
   :root {
     --card-padding: var(--space-4);
+    --market-chart-height: 20rem;
   }
   dialog.modal {
     --modal-padding: var(--space-4);
@@ -770,6 +772,7 @@ fieldset.group legend {
     --text-sm: max(calc(13px * var(--text-scale)), 0.875rem);
     --calendar-cell-ratio: 1.45;
     --dial-size: 9rem;
+    --market-chart-height: 22rem;
     --plan-side-width: 26rem;
     --plan-side-columns: 2;
   }
