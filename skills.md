@@ -198,7 +198,7 @@ pnpm db:up                        # Postgres sur 127.0.0.1:5432
 pnpm db:migrate                   # applique les migrations
 pnpm user:create                  # crée ton compte (interactif)
 pnpm db:seed                      # compte de test et 6 mois de fausses données, réexécutable
-pnpm token create <e-mail> "<nom>" # jeton du serveur MCP, affiché une fois (list, revoke <id>)
+pnpm mcp:token create <e-mail> "<nom>" # jeton du serveur MCP, affiché une fois (list, revoke <id>)
 pnpm dev                          # API :3001 + front :3000 (proxy /api)
 
 # Développement entièrement dans Docker (même rechargement, sur http://localhost:3000)

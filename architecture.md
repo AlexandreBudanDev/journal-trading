@@ -117,7 +117,7 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Décision** : `POST /api/mcp` dans l'API (`modules/mcp/`), avec `@modelcontextprotocol/sdk` (MIT) en Streamable HTTP
   sans état : un serveur par requête, réponse JSON, rien en mémoire. Le SDK embarque Express et Hono, inutilisés ici :
   écrire le protocole à la main coûterait plus qu'une dépendance officielle maintenue.
-- **Accès** : jeton `Bearer tj_…` créé par `pnpm token create` (aucune route web), stocké en SHA-256 comme les sessions,
+- **Accès** : jeton `Bearer tj_…` créé par `pnpm mcp:token create` (aucune route web), stocké en SHA-256 comme les sessions,
   révocable, date de dernier usage. Le cookie n'ouvre pas le MCP, le jeton n'ouvre pas l'app. `authorization` masqué
   dans les logs.
 - **Outils** : lecture (séances, trade, faits de marché, statistiques, erreurs récurrentes, référentiels) et une
