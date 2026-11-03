@@ -4,10 +4,15 @@
  * TradingView Lightweight Charts™, Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/
  * (licence Apache 2.0 ; la mention et le lien sont aussi sur la page de connexion, publique).
  */
-import type { Candle, Trade } from '@tj/shared'
+import type { Candle, ReviewAnnotation, Trade } from '@tj/shared'
 import type { IChartApi, ISeriesApi, SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts'
 
-const props = defineProps<{ candles: Candle[]; trade: Trade }>()
+const props = defineProps<{
+  candles: Candle[]
+  trade: Trade
+  /** Annotations du retour de Claude, dessinées avec les repères du trade. */
+  annotations?: ReviewAnnotation[]
+}>()
 
 const container = ref<HTMLElement | null>(null)
 const reducedMotion = useReducedMotion()
@@ -125,6 +130,44 @@ async function draw(): Promise<void> {
     if (price !== null) series.createPriceLine({ price, lineWidth: 1, ...line })
   }
 
+  // Retour de Claude : couleur d'accentuation en tirets longs, pour ne pas le confondre avec le trade.
+  const annotations = props.annotations ?? []
+  for (const annotation of annotations) {
+    if (annotation.kind !== 'level') continue
+    series.createPriceLine({
+      price: annotation.price ?? priceFromR(trade, annotation.r ?? 0),
+      title: annotation.label,
+      color: colors.accent,
+      lineStyle: LineStyle.LargeDashed,
+      lineWidth: 1,
+    })
+  }
+  const zones = annotations.flatMap((annotation) =>
+    annotation.kind === 'zone'
+      ? [
+          {
+            from: candleTime(annotation.from),
+            to: candleTime(annotation.to),
+            ...zoneBounds(trade, annotation),
+            label: annotation.label,
+          },
+        ]
+      : [],
+  )
+  if (zones.length > 0) {
+    series.attachPrimitive(
+      createZonesPrimitive(zones, () => {
+        const current = palette()
+        return {
+          fill: current.accent,
+          text: current.strong,
+          fontSize: current.fontSize,
+          font: current.font,
+        }
+      }),
+    )
+  }
+
   const long = trade.direction === 'long'
   const markers: SeriesMarker<Time>[] = [
     {
@@ -144,6 +187,18 @@ async function draw(): Promise<void> {
       text: 'Sortie',
     })
   }
+  for (const annotation of annotations) {
+    if (annotation.kind !== 'marker') continue
+    markers.push({
+      time: candleTime(annotation.time),
+      position: long ? 'belowBar' : 'aboveBar',
+      shape: 'square',
+      color: colors.accent,
+      text: annotation.label,
+    })
+  }
+  // Ordre chronologique attendu par la bibliothèque.
+  markers.sort((a, b) => Number(a.time) - Number(b.time))
   createSeriesMarkers(series, markers)
 
   // Cadré sur le trade : la veille reste accessible en faisant défiler vers la gauche.

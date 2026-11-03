@@ -112,6 +112,22 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 (anciennes ADR-008, 010 à 013) vivent désormais dans
 [`plateforme/architecture.md`](#).
 
+### ADR-024 — Serveur MCP : SDK officiel, sans état, jetons dédiés
+
+- **Décision** : `POST /api/mcp` dans l'API (`modules/mcp/`), avec `@modelcontextprotocol/sdk` (MIT) en Streamable HTTP
+  sans état : un serveur par requête, réponse JSON, rien en mémoire. Le SDK embarque Express et Hono, inutilisés ici :
+  écrire le protocole à la main coûterait plus qu'une dépendance officielle maintenue.
+- **Accès** : jeton `Bearer tj_…` créé par `pnpm token create` (aucune route web), stocké en SHA-256 comme les sessions,
+  révocable, date de dernier usage. Le cookie n'ouvre pas le MCP, le jeton n'ouvre pas l'app. `authorization` masqué
+  dans les logs.
+- **Outils** : lecture (séances, trade, faits de marché, statistiques, erreurs récurrentes, référentiels) et une
+  écriture, `save_trade_review`, dans `trade_reviews` (un retour par trade, remplacé à chaque appel). Aucune bougie ni
+  ATR absolu n'en sort (ADR-022). Prompt `bilan_seance`.
+- **Retour visible** : texte, verdicts par aspect et au plus 8 annotations (niveau, repère, zone), en prix ou en R depuis
+  l'entrée, refusées hors de la fenêtre du graphique. L'écran d'analyse les dessine et permet de supprimer le retour.
+- **Conséquences** : utilisable en local dans Claude Code dès maintenant ; le connecteur claude.ai attend la mise en
+  ligne et le choix OAuth ou jeton (ADR-009).
+
 ### ADR-009 — Bilan IA via un serveur MCP (itération 4)
 
 - **Décision** : l'API exposera un serveur MCP authentifié par jeton dédié, connecté à Claude comme connecteur

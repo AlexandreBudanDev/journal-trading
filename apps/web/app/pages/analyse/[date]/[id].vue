@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { MARKET_SIGNAL_LABELS, type DayView, type TradeCandles } from '@tj/shared'
+import {
+  MARKET_SIGNAL_LABELS,
+  REVIEW_ASPECT_LABELS,
+  REVIEW_RATING_LABELS,
+  type DayView,
+  type TradeCandles,
+  type TradeReview,
+} from '@tj/shared'
 
 /** Analyse d'un trade : le marché autour de l'entrée, les faits établis par l'app et ta décision. */
 const route = useRoute()
@@ -11,6 +18,8 @@ const view = ref<DayView | null>(null)
 const market = ref<TradeCandles | null>(null)
 const loadError = ref<string | null>(null)
 const marketError = ref<string | null>(null)
+const review = ref<TradeReview | null>(null)
+const reviewError = ref<string | null>(null)
 
 const trade = computed(() => view.value?.trades.find(({ id }) => id === tradeId.value) ?? null)
 
@@ -29,13 +38,32 @@ async function load(): Promise<void> {
     return
   }
   if (!trade.value) return
-  try {
-    market.value = await api<TradeCandles>(`/trades/${tradeId.value}/candles`)
-  } catch (error) {
-    marketError.value = apiErrorMessage(error, 'Impossible de charger le marché.')
-  }
+  // Indépendants : un retour de Claude s'affiche même si la source de marché est en panne.
+  await Promise.all([
+    api<TradeCandles>(`/trades/${tradeId.value}/candles`)
+      .then((value) => (market.value = value))
+      .catch((error: unknown) => {
+        marketError.value = apiErrorMessage(error, 'Impossible de charger le marché.')
+      }),
+    api<TradeReview | null>(`/trades/${tradeId.value}/review`)
+      .then((value) => (review.value = value))
+      .catch((error: unknown) => {
+        reviewError.value = apiErrorMessage(error, 'Impossible de charger le retour de Claude.')
+      }),
+  ])
 }
 watch([sessionDate, tradeId], load, { immediate: true })
+
+async function deleteReview(): Promise<void> {
+  try {
+    await api(`/trades/${tradeId.value}/review`, { method: 'DELETE' })
+    review.value = null
+  } catch (error) {
+    reviewError.value = apiErrorMessage(error, 'Suppression impossible.')
+  }
+}
+
+const RATING_BADGES = { good: 'badge-gain', ok: '', improve: 'badge-loss' } as const
 
 useHead(() => ({
   title: `Analyse ${trade.value?.instrumentSymbol ?? ''} · ${formatShortDate(sessionDate.value)} · Journal de trading`,
@@ -109,12 +137,54 @@ const marketNotice = computed(() => {
         </ul>
         <p v-else class="gain">Rien à signaler sur ce trade.</p>
 
+        <!-- Recréé quand le retour change : ses annotations sont dessinées à la création. -->
         <MarketChart
           v-if="market && market.candles.length"
+          :key="review?.updatedAt ?? 'sans-retour'"
           class="chart"
           :candles="market.candles"
           :trade="trade"
+          :annotations="review?.annotations ?? []"
         />
+      </section>
+
+      <section v-if="review || reviewError" class="card claude" aria-labelledby="claude-title">
+        <div class="section-title">
+          <h2 id="claude-title">Retour de Claude</h2>
+          <span v-if="review" class="hint"
+            >Écrit par Claude le
+            {{ formatShortDate(new Date(review.updatedAt).toLocaleDateString('en-CA')) }}, à
+            {{ toLocalTime(review.updatedAt) }}</span
+          >
+        </div>
+        <p v-if="reviewError" class="alert-error" role="alert">{{ reviewError }}</p>
+        <template v-if="review">
+          <ul v-if="review.verdicts.length" class="verdicts">
+            <li v-for="verdict in review.verdicts" :key="verdict.aspect">
+              <span class="badge" :class="RATING_BADGES[verdict.rating]">
+                {{ REVIEW_ASPECT_LABELS[verdict.aspect] }} :
+                {{ REVIEW_RATING_LABELS[verdict.rating] }}
+              </span>
+              <span v-if="verdict.comment" class="muted">{{ verdict.comment }}</span>
+            </li>
+          </ul>
+          <p class="summary">{{ review.summary }}</p>
+          <div v-if="review.annotations.length">
+            <h3 class="annotations-title">Sur le graphique</h3>
+            <ul class="annotations">
+              <li v-for="(annotation, index) in review.annotations" :key="index">
+                {{ describeAnnotation(trade, annotation) }}
+              </li>
+            </ul>
+          </div>
+          <div class="claude-actions">
+            <ConfirmButton
+              label="Supprimer ce retour"
+              confirm-label="Confirmer la suppression"
+              @confirm="deleteReview"
+            />
+          </div>
+        </template>
       </section>
 
       <div class="columns">
@@ -216,6 +286,45 @@ const marketNotice = computed(() => {
 }
 .chart {
   margin-top: var(--space-4);
+}
+.claude {
+  display: grid;
+  gap: var(--space-4);
+}
+.claude .section-title {
+  margin: 0;
+}
+.verdicts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.verdicts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.summary {
+  margin: 0;
+  white-space: pre-line;
+}
+.annotations-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.annotations {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.claude-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 .columns {
   display: grid;

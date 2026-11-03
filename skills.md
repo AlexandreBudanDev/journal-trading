@@ -47,7 +47,8 @@ journal-trading/
 │   │   │   ├── db/               # Client, schéma Drizzle, runner de migrations
 │   │   │   ├── modules/<domaine>/  # Un dossier par domaine métier (voir §4) :
 │   │   │   │                       #   auth, health, referentials (actifs, setups, émotions),
-│   │   │   │                       #   journal (journées et trades), fx (taux BCE), market (bougies), profile (compte)
+│   │   │   │                       #   journal (journées et trades), fx (taux BCE), market (bougies), profile (compte),
+│   │   │   │                       #   mcp (serveur MCP, jetons, retours de Claude)
 │   │   │   ├── shared/           # Erreurs typées, gestionnaire d'erreurs, garde d'origine
 │   │   │   └── cli/              # Scripts d'administration (création de compte, données de test)
 │   │   └── test/                 # Tests d'intégration (app.inject + Postgres réel)
@@ -171,6 +172,8 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 | `PATCH`, `DELETE /api/trades/:id`            | Modifier (cohérence vérifiée sur l'état fusionné), supprimer |
 | `GET /api/trades/:id/candles`                | Bougies recalées sur l'entrée et faits calculés (ADR-022)    |
 | `GET /api/stats/market`                      | Erreurs récurrentes (signaux), mêmes filtres que les stats   |
+| `GET`, `DELETE /api/trades/:id/review`       | Retour de Claude sur un trade (lecture, suppression)         |
+| `POST /api/mcp`                              | Serveur MCP, jeton `Bearer` uniquement (ADR-024)             |
 | `PATCH /api/profile`                         | Nom affiché                                                  |
 | `PUT /api/profile/preferences`               | Réglages d'affichage et d'accessibilité, d'un bloc           |
 | `POST /api/profile/email`                    | Changer l'e-mail (mot de passe requis, plafonné)             |
@@ -195,6 +198,7 @@ pnpm db:up                        # Postgres sur 127.0.0.1:5432
 pnpm db:migrate                   # applique les migrations
 pnpm user:create                  # crée ton compte (interactif)
 pnpm db:seed                      # compte de test et 6 mois de fausses données, réexécutable
+pnpm token create <e-mail> "<nom>" # jeton du serveur MCP, affiché une fois (list, revoke <id>)
 pnpm dev                          # API :3001 + front :3000 (proxy /api)
 
 # Développement entièrement dans Docker (même rechargement, sur http://localhost:3000)
@@ -242,7 +246,7 @@ aucun secret dans Git (`deploy/.env`).
 | 2   | MVP journal                   | ✅ Terminé         |
 | 3   | Tableau de bord               | ✅ Terminé         |
 | 3b  | Analyse de marché et écran    | 🟡 En cours        |
-| 4   | Serveur MCP (bilan IA)        | À faire            |
+| 4   | Serveur MCP (bilan IA)        | 🟡 En cours        |
 | 5   | Hébergement (plateforme) | 🟡 Prêt à déployer |
 | 5b  | PWA (installable sur mobile)  | À la mise en ligne |
 | 6   | CI                            | ✅ Terminé         |
