@@ -230,6 +230,10 @@ const filtered = computed(
         <article class="card">
           <StatsBreakdown :groups="stats.groups" />
         </article>
+
+        <article class="card">
+          <StatsMarketReview :filters="apiFilters" />
+        </article>
       </template>
 
       <article v-else-if="stats" class="card">

@@ -230,6 +230,12 @@ export class JournalService {
     }
   }
 
+  /** Trades retenus par les filtres, pour une analyse menée ailleurs (synthèse de marché). */
+  async filteredTrades(userId: string, filters: JournalFilters): Promise<Trade[]> {
+    const entries = await this.selectDays(userId, filters)
+    return entries.flatMap((entry) => entry.kept)
+  }
+
   async statistics(userId: string, query: StatisticsQuery): Promise<Statistics> {
     const { timeZone, ...filters } = query
     const entries = await this.selectDays(userId, filters)

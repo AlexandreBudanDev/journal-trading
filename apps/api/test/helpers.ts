@@ -57,7 +57,7 @@ export async function resetDatabase({ db }: DatabaseHandle): Promise<void> {
   Object.assign(fakeEcb, { down: false, calls: 0, rates: {} })
   Object.assign(fakeMarket, { down: false, calls: 0, candles: {} })
   await db.execute(
-    sql`TRUNCATE users, sessions, setups, emotions, instruments, trading_days, trades, fx_rates, market_candles CASCADE`,
+    sql`TRUNCATE users, sessions, setups, emotions, instruments, trading_days, trades, fx_rates, market_candles, market_candle_days CASCADE`,
   )
 }
 
