@@ -29,6 +29,13 @@
       "when": 1793661423859,
       "tag": "0003_dusty_meteorite",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793725051801,
+      "tag": "0004_flashy_patch",
+      "breakpoints": true
     }
   ]
 }

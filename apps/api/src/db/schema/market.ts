@@ -1,4 +1,4 @@
-import { pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import { date, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
 import { decimal } from './_columns.js'
 
 /**
@@ -19,4 +19,17 @@ export const marketCandles = pgTable(
     close: decimal().notNull(),
   },
   (t) => [primaryKey({ columns: [t.symbol, t.time] })],
+)
+
+/**
+ * Journées UTC déjà récupérées et complètes, bougies ou non : un jour sans marché (week-end, férié) n'est
+ * ainsi jamais redemandé. Une journée y entre en même temps que ses bougies, dans la même transaction.
+ */
+export const marketCandleDays = pgTable(
+  'market_candle_days',
+  {
+    symbol: text().notNull(),
+    day: date({ mode: 'string' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.symbol, t.day] })],
 )

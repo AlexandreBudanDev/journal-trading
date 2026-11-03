@@ -5,7 +5,7 @@ import { eq, like } from 'drizzle-orm'
 import { ZodError } from 'zod'
 import { loadEnv, type Env } from '../config/env.js'
 import { createDatabase, type Database } from '../db/client.js'
-import { marketCandles, trades, users } from '../db/schema/index.js'
+import { marketCandleDays, marketCandles, trades, users } from '../db/schema/index.js'
 import { AuthRepository } from '../modules/auth/auth.repository.js'
 import { AuthService } from '../modules/auth/auth.service.js'
 import { fetchEcbRates } from '../modules/fx/ecb.js'
@@ -63,6 +63,7 @@ export async function seedDemo(
 
   // Les dates glissent à chaque génération : les anciennes bougies ne serviraient plus.
   await db.delete(marketCandles).where(like(marketCandles.symbol, `${DEMO_MARKET_PREFIX}%`))
+  await db.delete(marketCandleDays).where(like(marketCandleDays.symbol, `${DEMO_MARKET_PREFIX}%`))
 
   const user = await auth.createUser(DEMO_EMAIL, password)
   const instruments = []
@@ -89,7 +90,7 @@ export async function seedDemo(
     await journal.saveDay(user.id, session.sessionDate, session.day)
     for (const trade of session.trades) await journal.createTrade(user.id, trade)
     for (const [symbol, candles] of Object.entries(session.candles)) {
-      await market.saveCandles(symbol, candles)
+      await market.saveDay(symbol, session.sessionDate, candles)
     }
   }
   return {

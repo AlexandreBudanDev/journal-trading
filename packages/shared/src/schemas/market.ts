@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { MARKET_SIGNALS, MARKET_TRENDS } from '../trading/market-facts.js'
+import { journalFiltersSchema } from './journal.js'
 
 export const candleSchema = z.object({
   time: z.string(),
@@ -45,3 +46,39 @@ export const tradeCandlesSchema = z.object({
   facts: marketFactsSchema.nullable(),
 })
 export type TradeCandles = z.infer<typeof tradeCandlesSchema>
+
+// Synthèse des erreurs récurrentes ----------------------------------------------------------------
+
+/** Mêmes filtres que le Journal et les Statistiques. */
+export const marketReviewQuerySchema = journalFiltersSchema
+
+export const marketReviewSchema = z.object({
+  /** Trades clôturés retenus par les filtres. */
+  closedTrades: z.number(),
+  analysed: z.number(),
+  /** Bougies pas encore récupérées : une requête suivante continue l'analyse. */
+  pending: z.number(),
+  noSymbol: z.number(),
+  unreliable: z.number(),
+  unavailable: z.number(),
+  signals: z.array(
+    z.object({
+      signal: z.enum(MARKET_SIGNALS),
+      count: z.number(),
+      share: z.number(),
+      totalR: z.number(),
+      averageR: z.number().nullable(),
+      averageROthers: z.number().nullable(),
+      costR: z.number().nullable(),
+      trades: z.array(
+        z.object({
+          id: z.uuid(),
+          sessionDate: z.string(),
+          instrumentSymbol: z.string(),
+          rMultiple: z.number(),
+        }),
+      ),
+    }),
+  ),
+})
+export type MarketReview = z.infer<typeof marketReviewSchema>

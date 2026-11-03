@@ -211,10 +211,23 @@ describe('bougies d’un trade', () => {
     await candlesOf(id)
     // Le jour du trade est en cache, la veille ne l'est pas : seule la veille dépend de la source.
     await ctx.database.db.execute(sql`DELETE FROM market_candles WHERE time < '2026-10-30'`)
+    await ctx.database.db.execute(sql`DELETE FROM market_candle_days WHERE day < '2026-10-30'`)
     fakeMarket.down = true
     const body = (await candlesOf(id)).json()
     expect(body).toMatchObject({ status: 'ok', reliable: true })
     expect(body.candles).toHaveLength(2)
+  })
+
+  it('ne redemande jamais une journée passée sans marché', async () => {
+    fakeMarket.candles[SYMBOL] = [candle('2026-10-30T13:10:00.000Z', 100)]
+    const id = await createTrade(SYMBOL, OPENED_AT, {
+      closedAt: '2026-10-30T13:40:00.000Z',
+      exitPrice: 101,
+    })
+    await candlesOf(id)
+    await candlesOf(id)
+    // La veille, vide, comptée une seule fois comme le jour du trade.
+    expect(fakeMarket.calls).toBe(2)
   })
 
   it('refuse un symbole marché qui pourrait détourner l’adresse appelée', async () => {
@@ -225,6 +238,103 @@ describe('bougies d’un trade', () => {
       payload: { symbol: 'OIL', marketSymbol: '../session' },
     })
     expect(response.statusCode).toBe(400)
+  })
+})
+
+describe('synthèse des erreurs récurrentes', () => {
+  const review = (query = '') =>
+    ctx.app.inject({ method: 'GET', url: `/api/stats/market${query}`, headers: { cookie: alice } })
+
+  /** Hausse régulière toute la journée du 30 : une vente y est à contre-tendance. */
+  function risingDay(day = '2026-10-30'): void {
+    const start = Date.parse(`${day}T08:00:00.000Z`)
+    fakeMarket.candles[SYMBOL] = [
+      ...(fakeMarket.candles[SYMBOL] ?? []),
+      ...Array.from({ length: 80 }, (_, index) =>
+        candle(new Date(start + index * 300_000).toISOString(), 100 + index * 0.5),
+      ),
+    ]
+  }
+
+  async function closedTrade(
+    instrumentId: string,
+    direction: 'long' | 'short',
+    day = '2026-10-30',
+  ): Promise<string> {
+    const opened = new Date(Date.parse(`${day}T08:00:00.000Z`) + 70 * 300_000)
+    const entryPrice = 135.5
+    const sign = direction === 'long' ? 1 : -1
+    const { id } = await post('/trades', {
+      sessionDate: day,
+      instrumentId,
+      direction,
+      openedAt: opened.toISOString(),
+      entryPrice,
+      stopPrice: entryPrice - sign * 5,
+      quantity: 1,
+      closedAt: new Date(opened.getTime() + 600_000).toISOString(),
+      exitPrice: entryPrice + sign * 2,
+    })
+    return id
+  }
+
+  it('compte les signaux des trades analysés et met à part les autres', async () => {
+    fakeMarket.candles[SYMBOL] = []
+    risingDay()
+    const linked = await post('/instruments', { symbol: 'OIL', marketSymbol: SYMBOL })
+    const unlinked = await post('/instruments', { symbol: 'XAU' })
+    const counter = await closedTrade(linked.id, 'short')
+    await closedTrade(linked.id, 'long')
+    await closedTrade(unlinked.id, 'long')
+    await post('/trades', {
+      sessionDate: '2026-10-30',
+      instrumentId: linked.id,
+      direction: 'long',
+      openedAt: '2026-10-30T13:00:00.000Z',
+      entryPrice: 135,
+      stopPrice: 130,
+      quantity: 1,
+    })
+
+    const body = (await review()).json()
+    expect(body).toMatchObject({ closedTrades: 3, analysed: 2, noSymbol: 1, pending: 0 })
+    const group = body.signals.find((s: { signal: string }) => s.signal === 'counter_trend')
+    // Les deux trades gagnent 0,4 R : le signal ne coûte rien ici, c'est le comptage qui est vérifié.
+    expect(group).toMatchObject({ count: 1, averageR: 0.4, averageROthers: 0.4, costR: 0 })
+    expect(group.trades[0]).toMatchObject({ id: counter, instrumentSymbol: 'OIL' })
+
+    // Mêmes filtres que les statistiques : seuls les achats.
+    const longs = (await review('?direction=long')).json()
+    expect(longs).toMatchObject({ closedTrades: 2, analysed: 1 })
+  })
+
+  it('reprend une longue analyse là où son budget l’a arrêtée', async () => {
+    const linked = await post('/instruments', { symbol: 'OIL', marketSymbol: SYMBOL })
+    const days = Array.from({ length: 25 }, (_, index) =>
+      new Date(Date.parse('2026-09-01T00:00:00.000Z') + index * 2 * 86_400_000)
+        .toISOString()
+        .slice(0, 10),
+    )
+    fakeMarket.candles[SYMBOL] = []
+    for (const day of days) {
+      risingDay(day)
+      await closedTrade(linked.id, 'long', day)
+    }
+
+    const first = (await review()).json()
+    expect(first.pending).toBeGreaterThan(0)
+    expect(first.analysed + first.pending).toBe(25)
+    const second = (await review()).json()
+    expect(second).toMatchObject({ analysed: 25, pending: 0 })
+    // Rien n'est redemandé à la troisième lecture.
+    const calls = fakeMarket.calls
+    await review()
+    expect(fakeMarket.calls).toBe(calls)
+  }, 30_000)
+
+  it('exige une session', async () => {
+    const response = await ctx.app.inject({ method: 'GET', url: '/api/stats/market' })
+    expect(response.statusCode).toBe(401)
   })
 })
 

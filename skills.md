@@ -170,6 +170,7 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 | `GET /api/fx-rates?currency&date`            | Taux BCE en euros à cette date (`null` si indisponible)      |
 | `PATCH`, `DELETE /api/trades/:id`            | Modifier (cohérence vérifiée sur l'état fusionné), supprimer |
 | `GET /api/trades/:id/candles`                | Bougies recalées sur l'entrée et faits calculés (ADR-022)    |
+| `GET /api/stats/market`                      | Erreurs récurrentes (signaux), mêmes filtres que les stats   |
 | `PATCH /api/profile`                         | Nom affiché                                                  |
 | `PUT /api/profile/preferences`               | Réglages d'affichage et d'accessibilité, d'un bloc           |
 | `POST /api/profile/email`                    | Changer l'e-mail (mot de passe requis, plafonné)             |

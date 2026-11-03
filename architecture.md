@@ -154,7 +154,12 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
   mesuré sur de vrais trades, 0,03 % d'écart moyen sur l'or, et un décalage de 0,2 à 0,3 % sur le Brent. Au-delà de 0,5 %, ou
   sans bougie à l'entrée, le résultat est marqué peu fiable.
 - **Cache** : `market_candles`, par journée UTC, sans `user_id` comme `fx_rates`. Seules les journées terminées qui portent
-  un trade y entrent : une journée présente est donc complète, et rien n'est stocké au-delà du besoin.
+  un trade y entrent, marquées complètes dans `market_candle_days` (même vides : un jour sans marché n'est jamais
+  redemandé). Rien n'est stocké au-delà du besoin.
+- **Synthèse** : `GET /api/stats/market` (mêmes filtres que les statistiques) agrège les signaux de chaque trade clôturé
+  (`summarizeMarketSignals`) : fréquence et écart de R moyen avec les autres trades, une corrélation et non une cause.
+  Au plus 40 journées demandées à la source par appel, des trades les plus récents aux plus anciens : la page enchaîne
+  les appels tant que l'analyse progresse.
 - **Secrets** : en production, fichiers montés en secrets Docker (`CAPITAL_*_FILE`), lus tels quels. Une variable passée
   par Compose aurait vu son « $ » interprété et le secret tronqué sans erreur ; le fichier n'est pas non plus visible dans
   `docker inspect`. En local, `.env` est lu par Node sans interprétation.
