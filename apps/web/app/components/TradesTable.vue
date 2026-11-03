@@ -22,6 +22,7 @@ const { setupsById, emotionsById } = useReferentials()
           <th class="num">€</th>
           <th>Plan</th>
           <th>Émotion</th>
+          <th><span class="sr-only">Analyse</span></th>
         </tr>
       </thead>
       <tbody>
@@ -63,6 +64,18 @@ const { setupsById, emotionsById } = useReferentials()
             }}</span>
           </td>
           <td>{{ (trade.emotionId && emotionsById.get(trade.emotionId)?.name) || '—' }}</td>
+          <td>
+            <!-- .stop : la ligne entière ouvre la modification, ce lien ouvre l'analyse. -->
+            <NuxtLink
+              :to="`/analyse/${trade.sessionDate}/${trade.id}`"
+              class="btn btn-ghost btn-sm"
+              :aria-label="`Analyser le trade ${trade.instrumentSymbol} de ${toLocalTime(trade.openedAt)}`"
+              @click.stop
+              @keydown.enter.stop
+            >
+              Analyse
+            </NuxtLink>
+          </td>
         </tr>
       </tbody>
     </table>

@@ -14,6 +14,13 @@ import { authPlugin } from './modules/auth/auth.plugin.js'
 import { authRoutes } from './modules/auth/auth.routes.js'
 import { AuthService } from './modules/auth/auth.service.js'
 import { fetchEcbRates, type FxProvider } from './modules/fx/ecb.js'
+import { createCapitalProvider, type CandleProvider } from './modules/market/capital.js'
+import { MarketRepository } from './modules/market/market.repository.js'
+import { marketRoutes } from './modules/market/market.routes.js'
+import { MarketService } from './modules/market/market.service.js'
+import { McpRepository } from './modules/mcp/mcp.repository.js'
+import { mcpRoutes, tradeReviewRoutes } from './modules/mcp/mcp.routes.js'
+import { ApiTokenService, TradeReviewService } from './modules/mcp/mcp.service.js'
 import { FxRepository } from './modules/fx/fx.repository.js'
 import { fxRoutes } from './modules/fx/fx.routes.js'
 import { FxService } from './modules/fx/fx.service.js'
@@ -35,6 +42,8 @@ export interface AppDependencies {
   db: Database
   /** Remplacée dans les tests : aucun appel réseau vers la BCE. */
   fxProvider?: FxProvider
+  /** Idem pour Capital.com. Par défaut, déduite de l'environnement : absente sans identifiants. */
+  candleProvider?: CandleProvider
 }
 
 /**
@@ -45,6 +54,7 @@ export async function buildApp({
   env,
   db,
   fxProvider = fetchEcbRates,
+  candleProvider = createCapitalProvider(env),
 }: AppDependencies): Promise<FastifyInstance> {
   // 1. Instance et validation Zod
   const app = Fastify({
@@ -54,7 +64,12 @@ export async function buildApp({
         : {
             level: env.LOG_LEVEL,
             // Jamais de cookie ni de mot de passe dans les logs.
-            redact: ['req.headers.cookie', 'req.body.password', 'res.headers["set-cookie"]'],
+            redact: [
+              'req.headers.cookie',
+              'req.headers.authorization',
+              'req.body.password',
+              'res.headers["set-cookie"]',
+            ],
           },
     trustProxy: env.TRUST_PROXY,
   }).withTypeProvider<ZodTypeProvider>()
@@ -86,11 +101,27 @@ export async function buildApp({
     async (api) => {
       await api.register(healthRoutes(db))
       await api.register(authRoutes, { prefix: '/auth' })
-      await api.register(
-        referentialsRoutes(new ReferentialsService(new ReferentialsRepository(db), fxService)),
-      )
-      await api.register(journalRoutes(new JournalService(new JournalRepository(db), fxService)))
+      const referentialsService = new ReferentialsService(new ReferentialsRepository(db), fxService)
+      await api.register(referentialsRoutes(referentialsService))
+      const journalService = new JournalService(new JournalRepository(db), fxService)
+      await api.register(journalRoutes(journalService))
       await api.register(fxRoutes(fxService))
+      // Messages sans secret : seulement le statut HTTP de la source (voir capital.ts).
+      const marketService = new MarketService(new MarketRepository(db), candleProvider, (error) =>
+        app.log.warn({ err: error }, 'Source de bougies indisponible'),
+      )
+      await api.register(marketRoutes(marketService, journalService))
+      const mcpRepository = new McpRepository(db)
+      const reviewService = new TradeReviewService(mcpRepository)
+      await api.register(tradeReviewRoutes(reviewService))
+      await api.register(
+        mcpRoutes(new ApiTokenService(mcpRepository), {
+          journal: journalService,
+          referentials: referentialsService,
+          market: marketService,
+          reviews: reviewService,
+        }),
+      )
       await api.register(profileRoutes(new ProfileService(new ProfileRepository(db))), {
         prefix: '/profile',
       })

@@ -10,6 +10,7 @@ export interface InstrumentValues {
   name?: string | null
   pointValue?: number
   currency?: Currency
+  marketSymbol?: string | null
   isActive?: boolean
 }
 
@@ -30,6 +31,7 @@ const instrumentColumns = {
   name: instruments.name,
   pointValue: instruments.pointValue,
   currency: instruments.currency,
+  marketSymbol: instruments.marketSymbol,
   isActive: instruments.isActive,
 }
 
@@ -57,6 +59,7 @@ export class ReferentialsRepository {
         name: values.name ?? null,
         pointValue: values.pointValue,
         currency: values.currency,
+        marketSymbol: values.marketSymbol ?? null,
       })
       .returning(instrumentColumns)
     if (!row) throw new Error('Insertion d’actif sans retour.')

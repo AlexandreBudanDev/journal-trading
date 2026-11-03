@@ -3,9 +3,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, 'iteration/**']
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, 'iteration/**']
 
 # Lecture seule : ce workflow ne publie rien et ne reçoit aucun secret.
 permissions:

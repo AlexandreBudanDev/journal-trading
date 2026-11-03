@@ -1,11 +1,11 @@
 import { randomBytes } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { eq } from 'drizzle-orm'
+import { eq, like } from 'drizzle-orm'
 import { ZodError } from 'zod'
 import { loadEnv, type Env } from '../config/env.js'
 import { createDatabase, type Database } from '../db/client.js'
-import { trades, users } from '../db/schema/index.js'
+import { marketCandleDays, marketCandles, trades, users } from '../db/schema/index.js'
 import { AuthRepository } from '../modules/auth/auth.repository.js'
 import { AuthService } from '../modules/auth/auth.service.js'
 import { fetchEcbRates } from '../modules/fx/ecb.js'
@@ -13,10 +13,11 @@ import { FxRepository } from '../modules/fx/fx.repository.js'
 import { FxService } from '../modules/fx/fx.service.js'
 import { JournalRepository } from '../modules/journal/journal.repository.js'
 import { JournalService } from '../modules/journal/journal.service.js'
+import { MarketRepository } from '../modules/market/market.repository.js'
 import { ReferentialsRepository } from '../modules/referentials/referentials.repository.js'
 import { ReferentialsService } from '../modules/referentials/referentials.service.js'
 import { isMainModule } from '../shared/is-main-module.js'
-import { buildDemoSessions, DEMO_INSTRUMENTS } from './demo-data.js'
+import { buildDemoSessions, DEMO_INSTRUMENTS, DEMO_MARKET_PREFIX } from './demo-data.js'
 
 /**
  * Compte de test et fausses données, pour le développement local uniquement.
@@ -49,6 +50,7 @@ export async function seedDemo(
   const fx = new FxService(new FxRepository(db), fetchEcbRates)
   const referentials = new ReferentialsService(new ReferentialsRepository(db), fx)
   const journal = new JournalService(new JournalRepository(db), fx)
+  const market = new MarketRepository(db)
 
   const existing = await authRepository.findUserByEmail(DEMO_EMAIL)
   if (existing) {
@@ -59,11 +61,21 @@ export async function seedDemo(
     })
   }
 
+  // Les dates glissent à chaque génération : les anciennes bougies ne serviraient plus.
+  await db.delete(marketCandles).where(like(marketCandles.symbol, `${DEMO_MARKET_PREFIX}%`))
+  await db.delete(marketCandleDays).where(like(marketCandleDays.symbol, `${DEMO_MARKET_PREFIX}%`))
+
   const user = await auth.createUser(DEMO_EMAIL, password)
   const instruments = []
   for (const { symbol, name, pointValue, currency } of DEMO_INSTRUMENTS) {
     instruments.push(
-      await referentials.createInstrument(user.id, { symbol, name, pointValue, currency }),
+      await referentials.createInstrument(user.id, {
+        symbol,
+        name,
+        pointValue,
+        currency,
+        marketSymbol: `${DEMO_MARKET_PREFIX}${symbol}`,
+      }),
     )
   }
   const { setups, emotions } = await referentials.list(user.id)
@@ -77,6 +89,9 @@ export async function seedDemo(
   for (const session of sessions) {
     await journal.saveDay(user.id, session.sessionDate, session.day)
     for (const trade of session.trades) await journal.createTrade(user.id, trade)
+    for (const [symbol, candles] of Object.entries(session.candles)) {
+      await market.saveDay(symbol, session.sessionDate, candles)
+    }
   }
   return {
     sessions: sessions.length,

@@ -47,7 +47,8 @@ journal-trading/
 │   │   │   ├── db/               # Client, schéma Drizzle, runner de migrations
 │   │   │   ├── modules/<domaine>/  # Un dossier par domaine métier (voir §4) :
 │   │   │   │                       #   auth, health, referentials (actifs, setups, émotions),
-│   │   │   │                       #   journal (journées et trades), fx (taux BCE), profile (compte)
+│   │   │   │                       #   journal (journées et trades), fx (taux BCE), market (bougies), profile (compte),
+│   │   │   │                       #   mcp (serveur MCP, jetons, retours de Claude)
 │   │   │   ├── shared/           # Erreurs typées, gestionnaire d'erreurs, garde d'origine
 │   │   │   └── cli/              # Scripts d'administration (création de compte, données de test)
 │   │   └── test/                 # Tests d'intégration (app.inject + Postgres réel)
@@ -96,6 +97,8 @@ journal-trading/
   fonctions pures testées. Les sessions de trading vivent dans `sessions.ts`, les statistiques dans `statistics.ts`, à côté. **Jamais stockés en base** (valeurs dérivées).
 - **Devises** : la valeur du point est dans la devise de l'actif, les montants restitués et les frais en
   euros. Le taux de change est figé sur chaque trade (ADR-013) ; le front n'effectue aucune conversion.
+- **Bougies** : toute source passe par `CandleProvider`, le recalage par `alignCandles`, les faits par `computeMarketFacts`. Compte démo uniquement, aucun prix
+  réel dans le dépôt ni dans les logs, et rien de redistribué (ADR-022).
 - **Zod** : pas de `.default()` dans un schéma passé à `.partial()`, Zod 4 les appliquerait à chaque mise à jour.
 - **Imports** : chemins relatifs avec extension `.js` (ESM NodeNext) ; `import type` pour les types (lint).
 - **Commentaires** : expliquer le _pourquoi_, pas le _comment_. Jalons `// 1. …` dans les fichiers longs.
@@ -141,7 +144,7 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 - Accessibilité (ADR-017) : un réglage passe par `usePreferences` et un attribut de `<html>`, traité dans `accessibility.css` en redéfinissant des jetons. Pour rester à l'échelle du texte (75 à 200 %) : largeurs de grille en `rem`, seuils de page en `@container page (… rem)` plutôt qu'en `@media`, rien en `position: fixed` dans `.content`. Toujours relire à 200 % en 390 px, à l'œil : les mesures de débordement ne voient pas tout.
 - Un gain ou une perte passe par `.gain`, `.loss`, `.badge-gain`, `.badge-loss` : c'est là que se posent les symboles ▲ ▼ (`.no-signal` s'il y a déjà un symbole). Animation au JavaScript : consulter `useReducedMotion`.
 
-- Graphiques : SVG redessiné à la largeur mesurée (`useChartNavigation`), sans bibliothèque (ADR-019). Aplats en `--chart-gain` et `--chart-loss`, texte en jetons de texte, une vue tableau, et lecture au clavier par les flèches. Valider toute nouvelle couleur de graphique avec le validateur de palette.
+- Graphiques : SVG redessiné à la largeur mesurée (`useChartNavigation`), sans bibliothèque (ADR-019), sauf les chandeliers de l'analyse (`MarketChart`, Lightweight Charts, ADR-023). Aplats en `--chart-gain` et `--chart-loss`, texte en jetons de texte, une vue tableau, et lecture au clavier par les flèches. Valider toute nouvelle couleur de graphique avec le validateur de palette.
 - Filtres d'une liste de séances : `useJournalFilters`, portés par l'adresse.
 
 ### Sécurité (non négociable)
@@ -167,6 +170,10 @@ Langue : code et identifiants en **anglais**, textes affichés, commentaires et 
 | `POST /api/trades`                           | Créer un trade (crée la journée si besoin)                   |
 | `GET /api/fx-rates?currency&date`            | Taux BCE en euros à cette date (`null` si indisponible)      |
 | `PATCH`, `DELETE /api/trades/:id`            | Modifier (cohérence vérifiée sur l'état fusionné), supprimer |
+| `GET /api/trades/:id/candles`                | Bougies recalées sur l'entrée et faits calculés (ADR-022)    |
+| `GET /api/stats/market`                      | Erreurs récurrentes (signaux), mêmes filtres que les stats   |
+| `GET`, `DELETE /api/trades/:id/review`       | Retour de Claude sur un trade (lecture, suppression)         |
+| `POST /api/mcp`                              | Serveur MCP, jeton `Bearer` uniquement (ADR-024)             |
 | `PATCH /api/profile`                         | Nom affiché                                                  |
 | `PUT /api/profile/preferences`               | Réglages d'affichage et d'accessibilité, d'un bloc           |
 | `POST /api/profile/email`                    | Changer l'e-mail (mot de passe requis, plafonné)             |
@@ -191,6 +198,7 @@ pnpm db:up                        # Postgres sur 127.0.0.1:5432
 pnpm db:migrate                   # applique les migrations
 pnpm user:create                  # crée ton compte (interactif)
 pnpm db:seed                      # compte de test et 6 mois de fausses données, réexécutable
+pnpm mcp:token create <e-mail> "<nom>" # jeton du serveur MCP, affiché une fois (list, revoke <id>)
 pnpm dev                          # API :3001 + front :3000 (proxy /api)
 
 # Développement entièrement dans Docker (même rechargement, sur http://localhost:3000)
@@ -232,16 +240,17 @@ aucun secret dans Git (`deploy/.env`).
 
 ## 6. Feuille de route
 
-| #   | Itération                     | Statut             |
-| --- | ----------------------------- | ------------------ |
-| 1   | Fondations                    | ✅ Terminé         |
-| 2   | MVP journal                   | ✅ Terminé         |
-| 3   | Tableau de bord               | ✅ Terminé         |
-| 4   | Serveur MCP (bilan IA)        | À faire            |
-| 5   | Hébergement (plateforme) | 🟡 Prêt à déployer |
-| 5b  | PWA (installable sur mobile)  | À la mise en ligne |
-| 6   | CI                            | ✅ Terminé         |
-| 6b  | Import xStation, déploiement  | À faire            |
+| #   | Itération                     | Statut                                  |
+| --- | ----------------------------- | --------------------------------------- |
+| 1   | Fondations                    | ✅ Terminé                              |
+| 2   | MVP journal                   | ✅ Terminé                              |
+| 3   | Tableau de bord               | ✅ Terminé                              |
+| 3b  | Analyse de marché et écran    | ✅ Terminé                              |
+| 4   | Serveur MCP (bilan IA)        | ✅ Local (claude.ai à la mise en ligne) |
+| 5   | Hébergement (plateforme) | 🟡 Prêt à déployer                      |
+| 5b  | PWA (installable sur mobile)  | À la mise en ligne                      |
+| 6   | CI                            | ✅ Terminé                              |
+| 6b  | Import xStation, déploiement  | À faire                                 |
 
 PWA (5b) : manifeste, icônes et service worker (module Nuxt dédié), à faire une fois le domaine en HTTPS
 (condition d'installation sur téléphone). Pas d'app native : même code, aucune publication sur les stores.

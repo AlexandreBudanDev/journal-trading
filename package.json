@@ -18,6 +18,7 @@
     "db:generate": "pnpm --filter @tj/api db:generate",
     "db:migrate": "pnpm --filter @tj/api db:migrate",
     "db:seed": "pnpm --filter @tj/api db:seed",
+    "mcp:token": "pnpm --filter @tj/api mcp:token",
     "user:create": "pnpm --filter @tj/api user:create"
   },
   "devDependencies": {

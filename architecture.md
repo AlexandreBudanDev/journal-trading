@@ -36,6 +36,7 @@ users ─┬─< sessions
        └─< trading_days ─< trades >─ instruments / setups / emotions
 
 fx_rates (cache des taux BCE, commun à tous)
+market_candles (cache des bougies de 5 minutes, commun à tous)
 ```
 
 | Table                               | Rôle                                                                                |
@@ -46,6 +47,7 @@ fx_rates (cache des taux BCE, commun à tous)
 | `trades`                            | Exécution (prix, stop, quantité, sortie, frais) + partie humaine (raison, émotion…) |
 | `setups`, `emotions`, `instruments` | Listes propres à l'utilisateur, désactivables                                       |
 | `fx_rates`                          | Cache des taux BCE : donnée publique, sans `user_id`                                |
+| `market_candles`                    | Cache des bougies de 5 minutes : journées passées avec un trade, sans `user_id`     |
 
 Invariants garantis par la base : stop ≠ entrée, quantité > 0, frais ≥ 0, sortie complète ou absente
 (prix et date ensemble), clôture après ouverture, énergie entre 1 et 5, une seule journée par date.
@@ -110,11 +112,30 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 (anciennes ADR-008, 010 à 013) vivent désormais dans
 [`plateforme/architecture.md`](#).
 
+### ADR-024 — Serveur MCP : SDK officiel, sans état, jetons dédiés
+
+- **Décision** : `POST /api/mcp` dans l'API (`modules/mcp/`), avec `@modelcontextprotocol/sdk` (MIT) en Streamable HTTP
+  sans état : un serveur par requête, réponse JSON, rien en mémoire. Le SDK embarque Express et Hono, inutilisés ici :
+  écrire le protocole à la main coûterait plus qu'une dépendance officielle maintenue.
+- **Accès** : jeton `Bearer tj_…` créé par `pnpm mcp:token create` (aucune route web), stocké en SHA-256 comme les sessions,
+  révocable, date de dernier usage. Le cookie n'ouvre pas le MCP, le jeton n'ouvre pas l'app. `authorization` masqué
+  dans les logs.
+- **Outils** : lecture (séances, trade, faits de marché, statistiques, erreurs récurrentes, référentiels) et une
+  écriture, `save_trade_review`, dans `trade_reviews` (un retour par trade, remplacé à chaque appel). Aucune bougie ni
+  ATR absolu n'en sort (ADR-022). Prompt `bilan_seance`.
+- **Retour visible** : texte, verdicts par aspect et au plus 8 annotations (niveau, repère, zone), en prix ou en R depuis
+  l'entrée, refusées hors de la fenêtre du graphique. L'écran d'analyse les dessine et permet de supprimer le retour.
+- **Conséquences** : utilisable en local dans Claude Code dès maintenant ; le connecteur claude.ai attend la mise en
+  ligne et le choix OAuth ou jeton (ADR-009).
+
 ### ADR-009 — Bilan IA via un serveur MCP (itération 4)
 
-- **Décision** : l'API exposera un serveur MCP en lecture seule (journées, trades, statistiques),
-  authentifié par jeton dédié, connecté à Claude comme connecteur personnalisé.
-- **Pourquoi** : bilan conversationnel sans coût d'API ni copier-coller ; données non modifiables par l'IA.
+- **Décision** : l'API exposera un serveur MCP authentifié par jeton dédié, connecté à Claude comme connecteur
+  personnalisé. Lecture des journées, trades et statistiques ; une seule écriture, `save_trade_review`, pour ses retours.
+- **Pourquoi** : bilan conversationnel sans coût d'API ni copier-coller. Claude n'écrit que dans une table à part, affichée
+  comme venant de lui sur l'écran d'analyse : il ne peut modifier ni trade, ni plan, ni bilan.
+- **Authentification** : OAuth est le mode standard des connecteurs de claude.ai ; le jeton fixe passe par une option en
+  bêta, réservée à certaines organisations. Choix à trancher à la mise en ligne, le jeton suffit pour Claude Code.
 
 ### ADR-010 — Déploiement sur la plateforme
 
@@ -125,6 +146,52 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
   restauration par `deploy/restore-db.sh`, atomique, API arrêtée pendant l'opération.
 - **Conséquences** : l'app ne publie aucun port et n'embarque ni TLS ni forge ; elle suppose la plateforme
   démarrée (réseau `edge`). En local, `compose.yml` reste autonome.
+
+### ADR-023 — Graphique de marché : Lightweight Charts
+
+- **Contexte** : ADR-019 dessine les graphiques en SVG, sans bibliothèque. Un graphique en chandeliers sur des centaines de
+  bougies demande zoom, défilement, réticule et lignes de prix : trop de code à écrire et à maintenir.
+- **Décision** : `lightweight-charts` (TradingView, Apache 2.0), pour ce seul graphique (`MarketChart`). Chargée à la
+  demande, sur la page d'analyse uniquement. Aucune requête réseau ni `eval` : la CSP ne change pas. Couleurs lues dans les
+  jetons, et relues quand un réglage d'affichage change.
+- **Licence** : mention TradingView et lien vers tradingview.com sur la page de connexion, publique ; le logo dans le
+  graphique est donc retiré.
+- **Accessibilité** : flèches et Début/Fin parcourent les bougies, lues dans une zone `aria-live` ; les faits sont aussi
+  écrits en phrases sous le graphique.
+- **Conséquences** : les autres graphiques restent en SVG. Environ 190 Ko non compressés, seulement sur cette page.
+
+### ADR-022 — Bougies de marché : Capital.com, compte démo
+
+- **Contexte** : l'analyse d'une lecture de marché exige le prix autour de chaque trade. XTB n'a pas d'API, et les offres
+  gratuites comparées n'ont pas de 5 minutes sur l'or, l'argent et le pétrole (ou ne le confirment pas). Dukascopy interdit
+  tout accès automatisé sans accord écrit. L'API OANDA exclut OANDA TMS, l'entité européenne.
+- **Décision** : `GET /api/trades/:id/candles` lit les bougies de 5 minutes d'un compte démo Capital.com, reliées à l'actif
+  par `instruments.market_symbol`. Prix milieu, recalés trade par trade sur le prix d'entrée (`alignCandles`, `@tj/shared`) :
+  mesuré sur de vrais trades, 0,03 % d'écart moyen sur l'or, et un décalage de 0,2 à 0,3 % sur le Brent. Au-delà de 0,5 %, ou
+  sans bougie à l'entrée, le résultat est marqué peu fiable.
+- **Cache** : `market_candles`, par journée UTC, sans `user_id` comme `fx_rates`. Seules les journées terminées qui portent
+  un trade y entrent, marquées complètes dans `market_candle_days` (même vides : un jour sans marché n'est jamais
+  redemandé). Rien n'est stocké au-delà du besoin.
+- **Synthèse** : `GET /api/stats/market` (mêmes filtres que les statistiques) agrège les signaux de chaque trade clôturé
+  (`summarizeMarketSignals`) : fréquence et écart de R moyen avec les autres trades, une corrélation et non une cause.
+  Au plus 40 journées demandées à la source par appel, des trades les plus récents aux plus anciens : la page enchaîne
+  les appels tant que l'analyse progresse.
+- **Secrets** : en production, fichiers montés en secrets Docker (`CAPITAL_*_FILE`), lus tels quels. Une variable passée
+  par Compose aurait vu son « $ » interprété et le secret tronqué sans erreur ; le fichier n'est pas non plus visible dans
+  `docker inspect`. En local, `.env` est lu par Node sans interprétation.
+- **Sécurité** : Capital.com n'a pas de clé en lecture seule. Adresse démo en dur, pas de clé de compte réel, et le code
+  n'appelle que la session et les prix. Leur serveur MCP n'est pas branché : il expose aussi le trading.
+- **Conditions** : la clause 8.25 réserve les données de marché aux « propres activités de trading », sans redistribution.
+  Question posée au support pour ce journal privé et pour l'envoi à un assistant IA. Sans réponse, Claude ne reçoit que des
+  faits calculés, pas de prix bruts. Aucune vraie bougie dans le dépôt : `db:seed` génère les siennes (`DEMO_*`).
+- **Faits** : `computeMarketFacts` (`@tj/shared`) sépare strictement l'avant et l'après : « avant » n'utilise que des bougies
+  clôturées à l'entrée, pour ne pas juger une décision avec une information absente à ce moment. Seuils en ATR, pas en
+  points : ils valent pour l'or comme pour le pétrole. Aucun fait sur des bougies peu fiables. En 5 minutes, l'ordre interne
+  d'une bougie est inconnu : si elle touche le stop et l'objectif, le stop passe d'abord, pour ne pas accuser à tort.
+- **Robustesse** : une session Capital.com partagée entre requêtes simultanées (une seule ouverture par seconde acceptée) ;
+  la veille du trade n'est que du contexte, son absence n'empêche pas l'analyse ; toute panne est journalisée, sans secret.
+- **Conséquences** : facultatif, sans identifiants l'app tourne sans graphique. Une panne renvoie `unavailable`, jamais une
+  erreur. Une nouvelle dépendance réseau, sans dépendance de code. La clé expire après un an par défaut.
 
 ### ADR-021 — Densité resserrée sur écran de portable
 
