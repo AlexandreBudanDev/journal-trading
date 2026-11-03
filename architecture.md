@@ -155,6 +155,9 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
   sans bougie à l'entrée, le résultat est marqué peu fiable.
 - **Cache** : `market_candles`, par journée UTC, sans `user_id` comme `fx_rates`. Seules les journées terminées qui portent
   un trade y entrent : une journée présente est donc complète, et rien n'est stocké au-delà du besoin.
+- **Secrets** : en production, fichiers montés en secrets Docker (`CAPITAL_*_FILE`), lus tels quels. Une variable passée
+  par Compose aurait vu son « $ » interprété et le secret tronqué sans erreur ; le fichier n'est pas non plus visible dans
+  `docker inspect`. En local, `.env` est lu par Node sans interprétation.
 - **Sécurité** : Capital.com n'a pas de clé en lecture seule. Adresse démo en dur, pas de clé de compte réel, et le code
   n'appelle que la session et les prix. Leur serveur MCP n'est pas branché : il expose aussi le trading.
 - **Conditions** : la clause 8.25 réserve les données de marché aux « propres activités de trading », sans redistribution.

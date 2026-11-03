@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 
 /**
@@ -31,8 +32,30 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>
 
+/**
+ * Secrets lus depuis un fichier (`<NOM>_FILE`, secrets Docker en production) plutôt que depuis l'environnement.
+ * Docker Compose interprète un « $ » dans ses fichiers d'environnement et tronquerait le secret sans rien dire ;
+ * un fichier monté est lu tel quel. Seul le saut de ligne final d'un éditeur est retiré.
+ */
+const FILE_SECRETS = ['CAPITAL_API_KEY', 'CAPITAL_IDENTIFIER', 'CAPITAL_API_PASSWORD'] as const
+
+function withFileSecrets(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const resolved = { ...source }
+  for (const name of FILE_SECRETS) {
+    const path = source[`${name}_FILE`]
+    if (!path) continue
+    try {
+      resolved[name] = readFileSync(path, 'utf8').replace(/\r?\n$/, '')
+    } catch {
+      // Le chemin seulement : jamais le contenu d'un secret dans un message.
+      throw new Error(`Configuration invalide :\n  - ${name}_FILE : fichier illisible (${path}).`)
+    }
+  }
+  return resolved
+}
+
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const parsed = envSchema.safeParse(source)
+  const parsed = envSchema.safeParse(withFileSecrets(source))
   if (!parsed.success) {
     const details = parsed.error.issues
       .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
