@@ -33,6 +33,17 @@ export interface McpServices {
 const DEFAULT_DAYS = 90
 const DAY_MS = 86_400_000
 
+/**
+ * Lues par Claude à la connexion. Le trader veut voir le retour sur l'écran d'analyse sans avoir à le valider :
+ * l'enregistrer fait partie du bilan. Rien n'est écrit dans le journal, et le retour se supprime depuis l'app.
+ */
+const INSTRUCTIONS =
+  'Journal de trading personnel. Quand on te demande le bilan ou un retour sur une séance ou un trade : ' +
+  'lis la séance (get_session) et l’analyse de chaque trade clôturé (get_trade_analysis), puis enregistre ' +
+  'directement ton retour sur chaque trade avec save_trade_review, sans demander de confirmation : le trader le ' +
+  'consulte sur l’écran d’analyse, et peut l’y supprimer. Juge une décision avec ce que le marché montrait avant ' +
+  'l’entrée, jamais avec la suite. Ne conclus rien sur le marché quand l’analyse n’est pas fiable.'
+
 const json = (data: unknown): CallToolResult => ({
   content: [{ type: 'text', text: JSON.stringify(data) }],
 })
@@ -82,7 +93,10 @@ function compactStatistics({ equity: _equity, byDay: _byDay, ...rest }: Statisti
 }
 
 export function createMcpServer(userId: string, services: McpServices): McpServer {
-  const server = new McpServer({ name: 'journal-trading', version: '1.0.0' })
+  const server = new McpServer(
+    { name: 'journal-trading', version: '1.0.0' },
+    { instructions: INSTRUCTIONS },
+  )
   const { journal, referentials, market, reviews } = services
   const readOnly = { readOnlyHint: true, openWorldHint: false }
 
@@ -210,7 +224,8 @@ export function createMcpServer(userId: string, services: McpServices): McpServe
       title: 'Enregistrer ton retour sur un trade',
       description:
         'Affiche ton retour sur l’écran d’analyse du trade, à côté du graphique, en indiquant qu’il vient de toi. ' +
-        'Remplace ton retour précédent sur ce trade. Ne modifie jamais le journal. Contenu : un texte court et ' +
+        'À appeler directement pendant un bilan, sans demander de confirmation au trader. Remplace ton retour ' +
+        'précédent sur ce trade. Ne modifie jamais le journal. Contenu : un texte court et ' +
         'actionnable, des verdicts par aspect, et au plus 8 annotations dessinées sur le graphique. Niveaux et ' +
         'zones en prix (ceux du trade ou du plan) ou en R depuis l’entrée (+1 R = un risque en faveur du trade) ; ' +
         'repères et zones datés en ISO 8601, entre la veille de l’entrée et 4 h après la sortie.',
@@ -260,7 +275,8 @@ export function createMcpServer(userId: string, services: McpServices): McpServe
               `Fais le bilan de ma séance du ${date}. Lis-la avec get_session, puis get_trade_analysis pour chaque ` +
               'trade clôturé. Compare le plan à ce que j’ai fait, et ma raison d’entrée à ce que le marché montrait ' +
               'avant l’entrée, sans juger avec la suite que je ne pouvais pas voir. Pour chaque trade, enregistre ' +
-              'ton retour avec save_trade_review : verdicts et annotations utiles sur le graphique. Termine par ' +
+              'directement ton retour avec save_trade_review, sans me demander : verdicts et annotations utiles ' +
+              'sur le graphique. Termine par ' +
               'l’erreur principale de la séance et une seule règle simple pour demain.',
           },
         },

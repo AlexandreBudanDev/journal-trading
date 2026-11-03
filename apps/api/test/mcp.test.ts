@@ -143,6 +143,8 @@ describe('accès au serveur MCP', () => {
     })
     expect(init.statusCode).toBe(200)
     expect(init.json().result.serverInfo.name).toBe('journal-trading')
+    // Le bilan s'enregistre sans confirmation : Claude le lit dans les instructions du serveur.
+    expect(init.json().result.instructions).toContain('sans demander de confirmation')
     expect(init.headers['mcp-session-id']).toBeUndefined()
 
     const names = (await rpc('tools/list')).json().result.tools.map((t: { name: string }) => t.name)

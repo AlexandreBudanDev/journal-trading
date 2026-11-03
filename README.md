@@ -35,6 +35,10 @@ pnpm mcp:token create ton@email.fr "Claude Code"     # le jeton ne s'affiche qu'
 claude mcp add --transport http journal http://localhost:3000/api/mcp --header "Authorization: Bearer <jeton>"
 ```
 
+Pour que Claude Code ne demande pas l'autorisation à chaque outil, ajoute les outils du journal à
+`permissions.allow` de `.claude/settings.local.json` (non versionné), par exemple `"mcp__journal__save_trade_review"`.
+Le serveur indique déjà à Claude d'enregistrer ses retours sans te demander de confirmation.
+
 Garde la portée par défaut (locale) : `--scope project` écrirait le jeton dans `.mcp.json`, donc dans Git. Puis, dans
 Claude Code : « fais le bilan de ma séance du 30/10 », ou le prompt `bilan_seance`. Révocation :
 `pnpm mcp:token list ton@email.fr`, puis `pnpm mcp:token revoke ton@email.fr <id>`.
