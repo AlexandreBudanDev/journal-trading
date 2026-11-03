@@ -12,7 +12,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=../../.env src/cli/seed-demo.ts",
-    "token": "tsx --env-file-if-exists=../../.env src/cli/api-token.ts",
+    "mcp:token": "tsx --env-file-if-exists=../../.env src/cli/api-token.ts",
     "user:create": "tsx --env-file-if-exists=../../.env src/cli/create-user.ts"
   },
   "dependencies": {

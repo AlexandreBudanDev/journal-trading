@@ -6,12 +6,14 @@ import { ApiTokenService } from '../modules/mcp/mcp.service.js'
 
 /**
  * Jetons d'accès au serveur MCP, en ligne de commande comme les comptes : aucune route web ne les crée.
+ * Pas de script `token` : pnpm transmet cette commande à `npm token`, qui demanderait le mot de passe npm.
  *
- *   pnpm token create <e-mail> "<nom>"   affiche le jeton une seule fois
- *   pnpm token list <e-mail>
- *   pnpm token revoke <e-mail> <id>
+ *   pnpm mcp:token create <e-mail> "<nom>"   affiche le jeton une seule fois
+ *   pnpm mcp:token list <e-mail>
+ *   pnpm mcp:token revoke <e-mail> <id>
  */
-const USAGE = 'Usage : pnpm token create <e-mail> "<nom>" | list <e-mail> | revoke <e-mail> <id>'
+const USAGE =
+  'Usage : pnpm mcp:token create <e-mail> "<nom>" | list <e-mail> | revoke <e-mail> <id>'
 
 async function main(): Promise<void> {
   const [command, email, arg] = process.argv.slice(2)
