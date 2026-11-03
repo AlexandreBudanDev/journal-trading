@@ -7,6 +7,9 @@ readonly DEPLOY_DIR
 # shellcheck disable=SC2034 # utilisé par les scripts qui sourcent ce fichier
 readonly APP_NAME="journal-trading"
 readonly ENV_FILE="${DEPLOY_DIR}/.env"
+# Secrets lus tels quels par l'API (fichiers montés), à l'abri de l'interprétation des « $ » par Compose.
+readonly SECRETS_DIR="${DEPLOY_DIR}/secrets"
+readonly SECRET_NAMES=(capital_api_key capital_identifier capital_api_password)
 
 app_compose() {
   docker compose -f "${DEPLOY_DIR}/compose.prod.yml" --env-file "${ENV_FILE}" "$@"
