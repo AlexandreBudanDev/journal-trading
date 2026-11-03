@@ -25,6 +25,20 @@ séances. Sa première exécution ajoute le mot de passe à `.env` (`SEED_USER_P
 volonté : seul ce compte est recréé, avec des dates recalées sur aujourd'hui (ses sessions ouvertes sont fermées).
 Elle est refusée en production.
 
+## Claude (serveur MCP)
+
+Claude lit ton journal et enregistre son retour sur chaque trade, affiché sur l'écran d'analyse (ADR-024). Pour le
+brancher à Claude Code, en local :
+
+```bash
+pnpm token create ton@email.fr "Claude Code"     # le jeton ne s'affiche qu'une fois
+claude mcp add --transport http journal http://localhost:3000/api/mcp --header "Authorization: Bearer <jeton>"
+```
+
+Garde la portée par défaut (locale) : `--scope project` écrirait le jeton dans `.mcp.json`, donc dans Git. Puis, dans
+Claude Code : « fais le bilan de ma séance du 30/10 », ou le prompt `bilan_seance`. Révocation :
+`pnpm token list ton@email.fr`, puis `pnpm token revoke ton@email.fr <id>`.
+
 ## Tests
 
 Les tests d'intégration de l'API tournent sur une vraie base `journal_test` (créée une fois) :
