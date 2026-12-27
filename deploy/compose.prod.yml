@@ -1,4 +1,4 @@
-# Production de journal-trading sur la plateforme (contrat : plateforme/docs/ajouter-une-app.md).
+# Production de journal-trading derrière un reverse proxy partagé.
 #   cd /srv/apps/journal-trading && docker compose -f deploy/compose.prod.yml --env-file deploy/.env up -d --build
 #
 # Aucun port publié : le trafic arrive par le frontal de la plateforme, via le réseau partagé `edge`.
@@ -76,7 +76,7 @@ volumes:
   db-data:
 
 networks:
-  # Réseau de la plateforme (créé par plateforme/edge) : doit exister avant le démarrage.
+  # Réseau de la plateforme (créé par le reverse proxy) : doit exister avant le démarrage.
   edge:
     external: true
   # Réseau interne : la base n'est jamais joignable depuis le frontal.

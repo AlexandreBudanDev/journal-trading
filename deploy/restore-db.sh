@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # Restaure la base de production depuis un dump lu sur l'entrée standard.
-#   sudo /srv/plateforme/backup/restore.sh dump journal-trading [instantané] \
+#   cat journal-trading.dump \
 #     | sudo /srv/apps/journal-trading/deploy/restore-db.sh --yes
 #
 # Remplace TOUTES les données actuelles. L'API est arrêtée pendant l'opération ;
