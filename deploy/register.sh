@@ -3,23 +3,27 @@
 # Enregistre journal-trading auprès de la plateforme (idempotent).
 #   sudo /srv/apps/journal-trading/deploy/register.sh
 #
-# 1. Site Caddy  → /etc/plateforme/caddy-sites/journal-trading.caddy, puis rechargement du frontal
-# 2. Sauvegarde  → /etc/plateforme/backup.d/journal-trading.dump (lien vers deploy/backup.dump)
-#                  /etc/plateforme/backup.d/journal-trading.paths (deploy/.env et deploy/secrets/, chiffrés)
+# 1. Site Caddy  → $PLATFORM_CONF_DIR/caddy-sites/journal-trading.caddy, puis rechargement du frontal
+# 2. Sauvegarde  → $PLATFORM_CONF_DIR/backup.d/journal-trading.dump (lien vers deploy/backup.dump)
+#                  $PLATFORM_CONF_DIR/backup.d/journal-trading.paths (deploy/.env et deploy/secrets/, chiffrés)
 # =============================================================================
 set -Eeuo pipefail
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib.sh"
 
-readonly SITES_DIR=/etc/plateforme/caddy-sites
-readonly HOOKS_DIR=/etc/plateforme/backup.d
-readonly EDGE_COMPOSE=/srv/plateforme/edge/compose.yml
+# Emplacements propres au serveur : à fournir en variables d'environnement si les valeurs par défaut ne conviennent pas.
+readonly PLATFORM_CONF_DIR="${PLATFORM_CONF_DIR:-/etc/plateforme}"
+readonly PLATFORM_DIR="${PLATFORM_DIR:-/srv/plateforme}"
+readonly SITES_DIR="${PLATFORM_CONF_DIR}/caddy-sites"
+readonly HOOKS_DIR="${PLATFORM_CONF_DIR}/backup.d"
+readonly EDGE_COMPOSE="${PLATFORM_DIR}/edge/compose.yml"
 
 log() { printf '==> %s\n' "$*"; }
 fail() { printf 'Erreur : %s\n' "$*" >&2; exit 1; }
 
 [[ ${EUID} -eq 0 ]] || fail "lancer avec sudo."
-[[ -d "${SITES_DIR}" && -d "${HOOKS_DIR}" ]] || fail "plateforme absente (provision.sh non exécuté ?)."
+[[ -d "${SITES_DIR}" && -d "${HOOKS_DIR}" ]] || fail "${PLATFORM_CONF_DIR} incomplet (définir PLATFORM_CONF_DIR ?)."
+[[ -r "${EDGE_COMPOSE}" ]] || fail "${EDGE_COMPOSE} introuvable (définir PLATFORM_DIR ?)."
 [[ -r "${ENV_FILE}" ]] || fail "${ENV_FILE} introuvable (copier deploy/.env.example)."
 for name in "${SECRET_NAMES[@]}"; do
   [[ -f "${SECRETS_DIR}/${name}" ]] || fail "${SECRETS_DIR}/${name} introuvable (voir docs/deploiement.md)."

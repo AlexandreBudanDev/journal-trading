@@ -1,5 +1,5 @@
 # Point d'entrée HTTP unique : front statique + /api vers l'API, sur la même origine.
-# Écoute en HTTP sur SITE_ADDRESS (":80") : en prod, le TLS est terminé par le frontal de la plateforme (plateforme/edge).
+# Écoute en HTTP sur SITE_ADDRESS (":80") : en prod, le TLS est terminé par le reverse proxy en amont.
 {
 	servers {
 		# Fait confiance au frontal (réseau Docker privé) pour l'IP client dans X-Forwarded-For.

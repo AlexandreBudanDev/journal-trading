@@ -20,16 +20,17 @@ Mono-utilisateur, mais exposé sur Internet : la sécurité est traitée comme p
 
 ## 2. Stack
 
-| Couche      | Choix                                                                |
-| ----------- | -------------------------------------------------------------------- |
-| Langage     | TypeScript strict partout (Node 22+)                                 |
-| Monorepo    | pnpm workspaces                                                      |
-| Front       | Nuxt 4 (Vue 3), mode SPA, build statique                             |
-| API         | Fastify 5 + `fastify-type-provider-zod` (validation Zod 4)           |
-| Base        | PostgreSQL 16 + Drizzle ORM (migrations SQL `drizzle-kit`)           |
-| Auth        | Sessions en base, cookie httpOnly, Argon2id                          |
-| Tests       | Vitest (unitaires + intégration API sur vraie base)                  |
-| Conteneurs  | Docker Compose ; Caddy sert le front et route `/api`                 |
+| Couche      | Choix                                                      |
+| ----------- | ---------------------------------------------------------- |
+| Langage     | TypeScript strict partout (Node 22+)                       |
+| Monorepo    | pnpm workspaces                                            |
+| Front       | Nuxt 4 (Vue 3), mode SPA, build statique                   |
+| API         | Fastify 5 + `fastify-type-provider-zod` (validation Zod 4) |
+| Base        | PostgreSQL 16 + Drizzle ORM (migrations SQL `drizzle-kit`) |
+| Auth        | Sessions en base, cookie httpOnly, Argon2id                |
+| Tests       | Vitest (unitaires + intégration API sur vraie base)        |
+| Conteneurs  | Docker Compose ; Caddy sert le front et route `/api`       |
+| Hébergement | Auto-hébergé, derrière un reverse proxy Caddy partagé      |
 
 Avant d'ajouter une dépendance : vérifier qu'aucune brique existante ne couvre le besoin et le justifier dans `architecture.md`.
 
@@ -65,7 +66,7 @@ journal-trading/
 │       └── scripts/csp.mjs       # Génère la CSP (empreintes des scripts inline) au build
 ├── packages/
 │   └── shared/                   # Code partagé front/API : enums, schémas Zod, calculs métier
-├── deploy/                       # Branchement sur la plateforme (dépôt plateforme)
+├── deploy/                       # Mise en production derrière un reverse proxy partagé
 │   ├── compose.prod.yml          # Stack de production : web (réseau edge), api, db
 │   ├── register.sh               # Enregistre le site Caddy et les hooks de sauvegarde
 │   ├── backup.dump               # Hook de sauvegarde : pg_dump sur stdout
@@ -73,7 +74,7 @@ journal-trading/
 │   ├── lib.sh                    # Chemins et commande compose communs
 │   └── .env.example              # Variables de production
 ├── .github/workflows/ci.yml      # CI : format, lint, typage, tests, build, shellcheck
-├── docs/deploiement.md           # Déploiement de l'app sur serveur, exploitation, restauration
+├── docs/deploiement.md           # Mise en production de l'app
 ├── compose.yml                   # Environnement local (db seule, ou stack complète via profil `app`)
 ├── skills.md                     # Ce fichier
 └── architecture.md               # Décisions d'architecture et modèle de données
@@ -222,8 +223,8 @@ docker compose --profile app up --build
 docker compose --profile app exec api node dist/cli/create-user.js
 ```
 
-Production (détail dans [`docs/deploiement.md`](./docs/deploiement.md)) — l'app tourne sur la plateforme
-**serveur**, décrite dans le dépôt [`plateforme`](#) :
+Production (détail dans [`docs/deploiement.md`](./docs/deploiement.md)) — l'app tourne
+derrière un reverse proxy partagé :
 
 ```bash
 # Sur le serveur, dans /srv/apps/journal-trading
@@ -234,23 +235,23 @@ sudo deploy/register.sh                   # après chaque déploiement (idempote
 shellcheck -x deploy/*.sh deploy/backup.dump
 ```
 
-Règles de déploiement : l'app respecte le contrat de la plateforme (`plateforme/docs/ajouter-une-app.md`) :
+Règles de déploiement :
 aucun port publié, alias `journal-trading-web` sur le réseau `edge`, base sur le réseau interne `app` ;
 aucun secret dans Git (`deploy/.env`).
 
 ## 6. Feuille de route
 
-| #   | Itération                     | Statut                                  |
-| --- | ----------------------------- | --------------------------------------- |
-| 1   | Fondations                    | ✅ Terminé                              |
-| 2   | MVP journal                   | ✅ Terminé                              |
-| 3   | Tableau de bord               | ✅ Terminé                              |
-| 3b  | Analyse de marché et écran    | ✅ Terminé                              |
-| 4   | Serveur MCP (bilan IA)        | ✅ Local (claude.ai à la mise en ligne) |
-| 5   | Hébergement (plateforme) | 🟡 Prêt à déployer                      |
-| 5b  | PWA (installable sur mobile)  | À la mise en ligne                      |
-| 6   | CI                            | ✅ Terminé                              |
-| 6b  | Import xStation, déploiement  | À faire                                 |
+| #   | Itération                    | Statut                                  |
+| --- | ---------------------------- | --------------------------------------- |
+| 1   | Fondations                   | ✅ Terminé                              |
+| 2   | MVP journal                  | ✅ Terminé                              |
+| 3   | Tableau de bord              | ✅ Terminé                              |
+| 3b  | Analyse de marché et écran   | ✅ Terminé                              |
+| 4   | Serveur MCP (bilan IA)       | ✅ Local (claude.ai à la mise en ligne) |
+| 5   | Hébergement                  | 🟡 Prêt à déployer                      |
+| 5b  | PWA (installable sur mobile) | À la mise en ligne                      |
+| 6   | CI                           | ✅ Terminé                              |
+| 6b  | Import xStation, déploiement | À faire                                 |
 
 PWA (5b) : manifeste, icônes et service worker (module Nuxt dédié), à faire une fois le domaine en HTTPS
 (condition d'installation sur téléphone). Pas d'app native : même code, aucune publication sur les stores.

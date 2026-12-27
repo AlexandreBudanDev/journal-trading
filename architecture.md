@@ -9,20 +9,17 @@ s'ajoute ici (format court : contexte → décision → conséquences).
                  Navigateur (PC / mobile)
                           │ HTTPS
                           ▼
-┌────────────── plateforme (dépôt plateforme) ───────────────┐
-│  edge/caddy (TLS, HSTS)                                          │
-│   └── journal.example.com ── réseau edge ──┐              │
-│                                                   ▼              │
-│  ┌──── journal-trading (/srv/apps/journal-trading) ────────────┐ │
-│  │  web (Caddy, CSP)  ├── /       → fichiers statiques Nuxt     │ │
-│  │                    └── /api/*  → api:3001 ── PostgreSQL      │ │
-│  │  (itération 4) serveur MCP dans l'API ◄── Claude             │ │
-│  └──────────────────────────────────────────────────────────────┘ │
-└───────────────────────────────────────────────────────────────────┘
+              reverse proxy partagé (TLS, HSTS)
+                          │ réseau edge
+                          ▼
+┌──────────────── journal-trading (Docker) ────────────────┐
+│  web (Caddy, CSP)  ├── /       → fichiers statiques Nuxt │
+│                    └── /api/*  → api:3001 ── PostgreSQL  │
+│  serveur MCP dans l'API ◄── Claude                       │
+└──────────────────────────────────────────────────────────┘
 ```
 
-Mise en production : [`docs/deploiement.md`](./docs/deploiement.md). La plateforme (serveur, frontal, forge,
-sauvegardes) est décrite dans le dépôt [`plateforme`](#).
+Mise en production : [`docs/deploiement.md`](./docs/deploiement.md).
 
 Front et API partagent **une seule origine** : pas de CORS, cookie de session `SameSite=Strict`.
 
@@ -108,9 +105,7 @@ Invariants garantis par la base : stop ≠ entrée, quantité > 0, frais ≥ 0, 
 
 ### ADR-008 — (déplacée)
 
-Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de l'application : ces décisions
-(anciennes ADR-008, 010 à 013) vivent désormais dans
-[`plateforme/architecture.md`](#).
+L'hébergement relève du serveur, pas de l'application : ces décisions sont documentées à part.
 
 ### ADR-024 — Serveur MCP : SDK officiel, sans état, jetons dédiés
 
@@ -137,7 +132,7 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
 - **Authentification** : OAuth est le mode standard des connecteurs de claude.ai ; le jeton fixe passe par une option en
   bêta, réservée à certaines organisations. Choix à trancher à la mise en ligne, le jeton suffit pour Claude Code.
 
-### ADR-010 — Déploiement sur la plateforme
+### ADR-010 — Déploiement derrière un reverse proxy partagé
 
 - **Décision** : l'app ne contient que ce qui lui appartient (images, `compose.prod.yml`, base) et se branche
   sur la plateforme via son contrat : service `web` sur le réseau partagé `edge` (alias `journal-trading-web`),
@@ -316,7 +311,7 @@ Hébergement, forge, sauvegardes et système hôte relèvent du serveur, pas de 
   `develop` : format, lint, typage, tests sur un vrai Postgres 16, build, shellcheck. Mêmes commandes qu'en local.
 - **Sécurité** : jeton en lecture seule, aucun secret, identifiants Postgres jetables, actions épinglées
   par empreinte de commit.
-- **Conséquence** : pas de déploiement automatique pour l'instant ; il attend la mise en ligne sur serveur.
+- **Conséquence** : pas de déploiement automatique pour l'instant ; il attend la mise en ligne.
 
 ### ADR-011 — API du journal : cohérence partagée, métriques à la lecture, isolation
 
