@@ -9,6 +9,7 @@ const draft = reactive({
   name: '',
   pointValue: 1 as number | '',
   currency: ACCOUNT_CURRENCY as Currency,
+  marketSymbol: '',
 })
 const errors = ref<Record<string, string>>({})
 const message = ref<string | null>(null)
@@ -41,16 +42,27 @@ async function add(): Promise<void> {
           name: textOrNull(draft.name),
           pointValue: numberOrNull(draft.pointValue) ?? 1,
           currency: draft.currency,
+          marketSymbol: textOrNull(draft.marketSymbol),
         },
       }),
     'Ajout impossible.',
   )
-  if (ok) Object.assign(draft, { symbol: '', name: '', pointValue: 1, currency: ACCOUNT_CURRENCY })
+  if (ok) {
+    Object.assign(draft, {
+      symbol: '',
+      name: '',
+      pointValue: 1,
+      currency: ACCOUNT_CURRENCY,
+      marketSymbol: '',
+    })
+  }
 }
 
 function update(
   instrument: Instrument,
-  changes: Partial<Pick<Instrument, 'pointValue' | 'name' | 'isActive' | 'currency'>>,
+  changes: Partial<
+    Pick<Instrument, 'pointValue' | 'name' | 'isActive' | 'currency' | 'marketSymbol'>
+  >,
 ): Promise<boolean> {
   return run(
     () => api(`/instruments/${instrument.id}`, { method: 'PATCH', body: changes }),
@@ -63,6 +75,14 @@ async function onCurrencyChange(instrument: Instrument, event: Event): Promise<v
   // En cas de refus, la liste ne doit pas afficher une devise qui n'a pas été enregistrée.
   const ok = await update(instrument, { currency: select.value as Currency })
   if (!ok) select.value = instrument.currency
+}
+
+async function onMarketSymbolChange(instrument: Instrument, event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const marketSymbol = textOrNull(input.value)
+  if (marketSymbol === instrument.marketSymbol) return
+  const ok = await update(instrument, { marketSymbol })
+  if (!ok) input.value = instrument.marketSymbol ?? ''
 }
 
 function onPointValueChange(instrument: Instrument, event: Event): void {
@@ -78,7 +98,8 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
       <h2>Actifs</h2>
       <span class="hint"
         >Valeur du point : gain pour 1 point de mouvement et 1 unité, dans la devise de l’actif.
-        Changer de devise reconvertit ses trades : ajuste aussi la valeur du point.</span
+        Changer de devise reconvertit ses trades : ajuste aussi la valeur du point. Symbole marché :
+        identifiant Capital.com de l’actif (ex. OIL_BRENT, GOLD, US100), pour les graphiques.</span
       >
     </div>
     <p v-if="message" class="alert-error" role="alert">{{ message }}</p>
@@ -91,6 +112,7 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
             <th>Nom</th>
             <th class="num">Valeur du point</th>
             <th>Devise</th>
+            <th>Symbole marché</th>
             <th>Statut</th>
           </tr>
         </thead>
@@ -128,6 +150,17 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
                   {{ currency }}
                 </option>
               </select>
+            </td>
+            <td>
+              <input
+                class="input input-symbol"
+                :value="instrument.marketSymbol ?? ''"
+                maxlength="32"
+                spellcheck="false"
+                :aria-label="`Symbole marché de ${instrument.symbol}`"
+                :disabled="pending"
+                @change="onMarketSymbolChange(instrument, $event)"
+              />
             </td>
             <td>
               <button
@@ -186,6 +219,17 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
           </option>
         </select>
       </FormField>
+      <FormField v-slot="{ id, invalid }" label="Symbole marché" :error="errors.marketSymbol">
+        <input
+          :id="id"
+          v-model="draft.marketSymbol"
+          class="input"
+          placeholder="OIL_BRENT"
+          maxlength="32"
+          spellcheck="false"
+          :aria-invalid="invalid"
+        />
+      </FormField>
       <button class="btn btn-primary" type="submit" :disabled="pending || !draft.symbol.trim()">
         Ajouter
       </button>
@@ -207,6 +251,11 @@ function onPointValueChange(instrument: Instrument, event: Event): void {
   /* À droite : la place des flèches de nombre. */
   padding: 0 var(--space-8) 0 var(--space-2);
   text-align: right;
+}
+.input-symbol {
+  width: 9rem;
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
 }
 .select-inline {
   width: 5.9rem;

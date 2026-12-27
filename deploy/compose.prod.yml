@@ -48,6 +48,11 @@ services:
       COOKIE_SECURE: 'true'
       TRUST_PROXY: 'true'
       SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
+      # Identifiants Capital.com en secrets Docker : lus tels quels, jamais interprétés par Compose (ADR-022).
+      CAPITAL_API_KEY_FILE: /run/secrets/capital_api_key
+      CAPITAL_IDENTIFIER_FILE: /run/secrets/capital_identifier
+      CAPITAL_API_PASSWORD_FILE: /run/secrets/capital_api_password
+    secrets: [capital_api_key, capital_identifier, capital_api_password]
     depends_on:
       db:
         condition: service_healthy
@@ -74,6 +79,15 @@ services:
 
 volumes:
   db-data:
+
+# Fichiers dans deploy/secrets/ (ignorés par Git) : vides, les bougies de marché sont désactivées.
+secrets:
+  capital_api_key:
+    file: ./secrets/capital_api_key
+  capital_identifier:
+    file: ./secrets/capital_identifier
+  capital_api_password:
+    file: ./secrets/capital_api_password
 
 networks:
   # Réseau de la plateforme (créé par le reverse proxy) : doit exister avant le démarrage.

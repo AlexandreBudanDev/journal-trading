@@ -63,6 +63,11 @@ async function onSubmit(): Promise<void> {
         {{ pending ? 'Connexion…' : 'Se connecter' }}
       </button>
     </form>
+    <!-- Licence de Lightweight Charts : mention et lien sur une page accessible à tous. -->
+    <p class="credits">
+      Graphiques : TradingView Lightweight Charts™, Copyright (с) 2025 TradingView, Inc.
+      <a href="https://www.tradingview.com/" rel="noopener noreferrer">tradingview.com</a>
+    </p>
   </div>
 </template>
 
@@ -71,6 +76,8 @@ async function onSubmit(): Promise<void> {
   min-height: 100dvh;
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: var(--space-4);
   padding: var(--space-4);
 }
 .login {
@@ -87,6 +94,13 @@ h1 {
 }
 h1 span {
   color: var(--accent);
+}
+.credits {
+  margin: 0;
+  max-width: 25.3rem;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 .subtitle {
   margin: var(--space-1) 0 0;

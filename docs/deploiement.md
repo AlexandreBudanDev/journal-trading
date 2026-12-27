@@ -9,6 +9,11 @@ aucun port : le proxy la joint par le réseau Docker `edge`, qui doit exister av
 cp deploy/.env.example deploy/.env && chmod 600 deploy/.env
 nano deploy/.env      # JOURNAL_DOMAIN et POSTGRES_PASSWORD
 
+# Secrets Capital.com (bougies de marché) : un fichier par valeur, lue telle quelle.
+# Vides, les bougies sont désactivées. Compte démo uniquement : une clé API peut passer des ordres.
+install -d -m 700 deploy/secrets
+for name in capital_api_key capital_identifier capital_api_password; do install -m 644 /dev/null "deploy/secrets/$name"; done
+
 docker compose -f deploy/compose.prod.yml --env-file deploy/.env up -d --build
 sudo PLATFORM_CONF_DIR=… PLATFORM_DIR=… deploy/register.sh   # site Caddy et hooks de sauvegarde
 ```
